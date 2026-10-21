@@ -32,7 +32,7 @@ size = Vector3(4.79833, 6.62445, 2.03402)
 radius = 1000.0
 height = 2500.0
 
-[node name="Plane" type="RigidBody3D" node_paths=PackedStringArray("m_controller", "m_afterBurners", "m_gameEntityComponent", "m_machineGun", "m_missileSystem", "m_sensorCone", "m_machineGunAudio") groups=["Enemies", "ResetNodes", "ShowOnMinimap"]]
+[node name="Plane" type="RigidBody3D" node_paths=PackedStringArray("m_controller", "m_afterBurners", "m_gameEntityComponent", "m_machineGun", "m_weapons", "m_sensorCone", "m_machineGunAudio") groups=["Enemies", "ResetNodes", "ShowOnMinimap", "Spectateable"]]
 physics_interpolation_mode = 2
 gravity_scale = 0.0
 center_of_mass_mode = 1
@@ -52,9 +52,8 @@ m_gameEntityComponent = NodePath("GameEntityComponent")
 m_team = 2
 kName = "UAV"
 m_machineGun = NodePath("MachineGun")
-m_missileSystem = NodePath("MissileSystem")
+m_weapons = [NodePath("MissileSystem")]
 m_sensorCone = NodePath("SensorCone")
-m_lockOnTime = 10000.0
 m_maxSpeed = 500.0
 m_cruisingSpeed = 325.0
 m_brakeSpeed = 0.1
@@ -106,7 +105,7 @@ m_forwardVariance = 10.0
 m_bulletTimeVariance = 15000
 metadata/_custom_type_script = "uid://dfsff13uk6suj"
 
-[node name="MissileSystem" type="Node" parent="." node_paths=PackedStringArray("m_hardpoints", "m_owner", "m_launchAudio")]
+[node name="MissileSystem" type="Node" parent="." node_paths=PackedStringArray("m_hardpoints", "m_owner", "m_launchAudio", "m_sensorShape")]
 script = ExtResource("6_7bbhq")
 m_hardpoints = [NodePath("../Hardpoint1"), NodePath("../Hardpoint2")]
 m_owner = NodePath("..")
@@ -119,6 +118,7 @@ m_triggerRange = 5.0
 m_flightTime = 30.0
 m_detectionAngle = 20
 m_launchAudio = NodePath("../MissileLaunchAudio")
+m_sensorShape = NodePath("../SensorCone/CollisionShape3D")
 metadata/_custom_type_script = "uid://c50cgn7mslcq5"
 
 [node name="Hardpoint1" type="Node3D" parent="."]

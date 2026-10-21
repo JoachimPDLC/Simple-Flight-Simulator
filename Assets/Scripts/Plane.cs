@@ -2,7 +2,6 @@ using Godot;
 using Godot.Collections;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace SFS
 {
@@ -25,20 +24,19 @@ namespace SFS
 
         [ExportGroup("Weapons")]
         [Export] private MachineGun m_machineGun;
-        //[Export] private SelectableWeapon[] m_weapons;
-
-        [Export] private MissileSystem m_missileSystem;
-        [Export] private Area3D m_sensorCone;
-        [Export] private float m_lockOnTime;
+        [Export] private SelectableWeapon[] m_weapons;
+        [Export] private int m_weaponIdx = 0;
+        //[Export] private MissileSystem m_missileSystem;
+        [Export] public Area3D m_sensorCone;
         private Node3D m_target = null;
+        private List<Node3D> m_additionalTargets = new();
+        private List<Node3D> m_sortedEnemies;
         [Export] private uint m_targetDistanceCull = 15000;
         private List<Node3D> m_bodiesInCone = new();
         private List<Node3D> m_skippedTargets = new();
         private float m_currentSkippedTargetsResetTime = 0;
         [Export] private float m_skippedTargetsResetTime = 0.5f;
-        private float m_currentLockOnTime = 0;
-        private bool m_lockedOn = false;
-        public bool m_countdownLockOnTime { get; private set; } = false;
+
         private List<Missile> m_trackingMissiles = [];
 
         [ExportGroup("Speed limits")]
@@ -102,25 +100,29 @@ namespace SFS
             }
         }
         public float GetSpeed() { return m_speed; }
-
         public float GetAltitude() { return Transform.Origin.Y; }
-
         public float GetNormalizedSpeed() { return Math.Max(m_speed / m_maxSpeed, 0); }
+        public int GetCurrentAmmo() { return m_weapons[m_weaponIdx].GetCurrentAmmo(); }
 
-        public int GetNumMissiles() { return m_missileSystem.GetAvailableMissiles(); }
+        public int GetMaxCurrentAmmo() { return m_weapons[m_weaponIdx].GetMaxCurrentAmmo(); }
 
-        public int GetMissilesAmmo() { return m_missileSystem.GetAmmo(); }
+        public int GetTotalAmmo() { return m_weapons[m_weaponIdx].GetTotalAmmo(); }
 
-        public void AddMissilesAmmo(int amount) { m_missileSystem.AddAmmo(amount); }
-        public bool IsLockedOn() { return m_lockedOn; }
+        public void AddAmmo(int amount) { m_weapons[0].AddAmmo(amount); }
+        public bool IsLockedOn() { return m_weapons[m_weaponIdx].IsLockedOn(); }
+
+        public bool IsLockingOn() { return m_weapons[m_weaponIdx].m_countdownLockOnTime; }
         public Node3D GetTarget() { return m_target; }
-        public float GetLockOnTime() { return m_lockOnTime; }
-        public float GetCurrentLockOnTime() { return m_currentLockOnTime; }
-
+        public List<Node3D> GetAdditionalTargets() { return m_additionalTargets; }
         public bool IsBeingTracked() { return m_trackingMissiles.Count > 0; }
         public void AddTrackingMissile(Missile missile)
         {
             m_trackingMissiles.Add(missile);
+        }
+
+        public bool IsInTargetingCone(Node3D node)
+        {
+            return m_bodiesInCone.Contains(node);
         }
 
         public float GetBulletVelocity() { return m_machineGun.GetBulletVelocity(); }
@@ -137,7 +139,13 @@ namespace SFS
 
         public float GetLockOnPercentage()
         {
-            return (-100 / m_lockOnTime) * m_currentLockOnTime + 100;
+            if (m_weapons[m_weaponIdx].IsLockedOn())
+                return 100;
+            if (!m_weapons[m_weaponIdx].IsLockedOn() && !
+                m_weapons[m_weaponIdx].m_countdownLockOnTime)
+                return 0;
+            return (-100 / m_weapons[m_weaponIdx].kLockOnTime) *
+                m_weapons[m_weaponIdx].m_currentLockOnTime + 100;
         }
 
         public GameEntityComponent GetGameEntityComponent()
@@ -157,6 +165,19 @@ namespace SFS
             return m_gameEntityComponent.m_dead;
         }
 
+        public List<string> GetWeaponsUINames()
+        {
+            List<string> names = new();
+            foreach (var weapon in m_weapons)            
+                names.Add(weapon.kUIName);            
+            return names;
+        }
+
+        public string GetCurrentWeaponUIName()
+        {
+            return m_weapons[m_weaponIdx].kUIName;
+        }
+
         public override void _Ready()
         {
             base._Ready();
@@ -170,6 +191,10 @@ namespace SFS
                 m_sensorCone.BodyEntered += OnSensorConeEntered;
                 m_sensorCone.BodyExited += OnSensorConeExited;
             }
+
+            foreach (SelectableWeapon weapon in m_weapons)
+                weapon.Init();
+            m_weapons[0].OnWeaponSelected();
         }
 
         private void OnBodyEntered(Node body)
@@ -305,12 +330,12 @@ namespace SFS
         public void TryShootMissile()
         {
             if (IsLockedOn())
-                m_missileSystem.FireMissile(m_target as Plane);
+                m_weapons[m_weaponIdx].Fire(m_target, m_additionalTargets);
             else
-                m_missileSystem.FireMissile(null);
+                m_weapons[m_weaponIdx].Fire(null, null);
         }
 
-        public void UpdateTarget()
+        public void UpdateTargeting()
         {
             if (m_team == Teams.Team.kEnemy)            
                 m_target = GetTree().GetFirstNodeInGroup("Player") as Node3D;
@@ -320,7 +345,7 @@ namespace SFS
                 if (GetTree().GetNodeCountInGroup("Enemies") <= 0)
                 {
                     m_target = null;
-                    m_lockedOn = false;
+                    m_additionalTargets.Clear();
                     return;
                 }
             }
@@ -330,30 +355,21 @@ namespace SFS
                 m_targetDistanceCull)
             {
                 m_target = null;
-                m_lockedOn = false;
             }
+
+            SortEnemiesOnScreen();
+
 
             if (m_target != null)
             {
-                if (m_bodiesInCone.Contains(m_target))
-                {
-                    // This means the target just entered the cone.
-                    if (!m_countdownLockOnTime && !m_lockedOn)
-                    {
-                        m_currentLockOnTime = m_lockOnTime;
-                        m_countdownLockOnTime = true;
-                    }
-                }
-                else
-                {
-                    m_lockedOn = false;
-                    m_countdownLockOnTime = false;
-                }
+                UpdateAdditionalTargets();
+                m_weapons[m_weaponIdx].UpdateTargeting(m_target, m_bodiesInCone);
                 return;
             }
 
             // Find new target!
             FindNewTarget();
+            UpdateAdditionalTargets();
         }
 
         public void SwitchTarget()
@@ -374,15 +390,41 @@ namespace SFS
             FindNewTarget();
         }
 
-        private void FindNewTarget()
+        // If SwitchToNextWeapon is true, then the selected weapon index increases,
+        // if SwitchToNextWeapon is false, then it decreases.
+        public void SwitchWeapon(bool switchToNextWeapon)
         {
-            // Only the player calls this function so this is not as bad.
-            if (GetTree().GetNodeCountInGroup("Enemies") <= 0)
+            int newIdx = m_weaponIdx;
+            if (switchToNextWeapon)
+            {
+                ++newIdx;
+                if (newIdx >= m_weapons.Length)
+                    newIdx = 0;
+                
+            }
+            else
+            {
+                --newIdx;
+                if (newIdx < 0)
+                    newIdx = m_weapons.Length - 1;
+            }
+
+            if (newIdx != m_weaponIdx)
+            {
+                m_weapons[m_weaponIdx].OnWeaponDeselected();
+                m_weapons[newIdx].OnWeaponSelected();
+                m_weaponIdx = newIdx;
+                m_bodiesInCone.Clear();
+            }
+        }
+
+        private void SortEnemiesOnScreen()
+        {
+            if (m_team == Teams.Team.kEnemy)
                 return;
 
-            m_lockedOn = false;
-
-            m_target = null;
+            if (GetTree().GetNodeCountInGroup("Enemies") <= 0)
+                return;
 
             Array<Node> enemies = GetTree().GetNodesInGroup("Enemies");
 
@@ -390,8 +432,7 @@ namespace SFS
 
             Debug.Assert(camera != null, "Camera could not be found!");
 
-            Array<Node3D> enemiesOnScreen = new();
-            Array<Godot.Vector2> screenPositions = new();
+            List<Node3D> enemiesOnScreen = new();
 
             foreach (Node node in enemies)
             {
@@ -416,21 +457,67 @@ namespace SFS
             if (enemiesOnScreen.Count <= 0)
                 return;
 
-            // Get position for each enemy on the screen.
-            foreach (Node3D enemy in enemiesOnScreen)
-                screenPositions.Add(camera.UnprojectPosition(enemy.GlobalPosition));
+            SortEnemies(enemiesOnScreen, camera);
+        }
+
+        private void SortEnemies(List<Node3D> enemiesOnScreen, Camera3D camera)
+        {
+            List<float> distances = new(); 
 
             Godot.Vector2 screenCenter = GetViewport().GetVisibleRect().Size / 2;
+            foreach (var enemy in enemiesOnScreen)
+            {
+                distances.Add(screenCenter.DistanceSquaredTo(
+                    camera.UnprojectPosition(enemy.GlobalPosition)));
+            }
+                        
+            // bubble sort
+            // very slow, but the number of enemies on screen always 
+            // smaller than 10
+            bool swapped = false;
+            for (int i = 0; i < enemiesOnScreen.Count; i++)
+            {
+                swapped = false;
+                for (int j = 0; j < enemiesOnScreen.Count - i - 1; j++)
+                {
+                    // if distance is greater, push it back
+                    if (distances[j] > distances[j + 1])
+                    {
+                        Node3D temp = enemiesOnScreen[j];
+                        enemiesOnScreen[j] = enemiesOnScreen[j + 1];
+                        enemiesOnScreen[j + 1] = temp;
+                        swapped = true;
+                    }
+                }
+                if (!swapped)
+                    break;
+            }
 
-            IEnumerable<Node3D> sortedEnemies = enemiesOnScreen.OrderBy(
-                enemy => screenCenter.DistanceSquaredTo(camera.UnprojectPosition(enemy.GlobalPosition)));
+            m_sortedEnemies = enemiesOnScreen;
+        }
 
-            foreach (Node3D enemy in sortedEnemies)
+        private void FindNewTarget()
+        {
+            // Only the player calls this function so this is not as bad.
+            if (GetTree().GetNodeCountInGroup("Enemies") <= 0)
+                return;
+
+            if (m_sortedEnemies == null)
+            {
+                m_target = null;
+                return;
+            }
+
+            foreach (Node3D enemy in m_sortedEnemies)
             {
                 if (!m_skippedTargets.Contains(enemy))
                 {
                     m_target = enemy;
                     m_currentSkippedTargetsResetTime = m_skippedTargetsResetTime;
+                    // We need to re-find the additional targets
+                    // since the main target was changed, so clear
+                    // the additionalTargets list.
+                    m_additionalTargets.Clear();
                     break;
                 }
             }
@@ -446,6 +533,54 @@ namespace SFS
             }
         }
 
+        private void UpdateAdditionalTargets()
+        {
+            uint numAdditionalLocks = m_weapons[m_weaponIdx].m_numAdditionalLocks;
+
+            if (numAdditionalLocks <= 0)
+            {
+                m_additionalTargets.Clear();
+                return;
+            }
+
+            if (m_sortedEnemies == null)
+            {
+                m_additionalTargets.Clear();
+                return;
+            }
+
+            if (m_additionalTargets.Count == numAdditionalLocks)
+            {
+                return;
+            }
+
+            if (m_additionalTargets.Count > numAdditionalLocks)
+            {
+                // If we have more additional targets than needed,
+                // which can happen when we switch weapons,
+                // I think it's better to clear the whole
+                // additional targets list are re-create it.
+                m_additionalTargets.Clear();
+            }
+
+            foreach (Node3D enemy in m_sortedEnemies)
+            {
+                if (m_target == enemy)
+                    continue;
+
+                if (!IsInstanceValid(enemy))
+                    continue;
+
+                if (m_additionalTargets.Contains(enemy))
+                    continue;
+
+                if (m_additionalTargets.Count == numAdditionalLocks)
+                    break; // The additionalTargets list is full, so leave the function.
+
+                m_additionalTargets.Add(enemy);
+            }
+        }
+
         public override void _Process(double delta)
         {
             if (m_dummy || m_gameEntityComponent.m_dead)
@@ -456,15 +591,7 @@ namespace SFS
 
             UpdateStalling((float)delta);
 
-            if (m_currentLockOnTime > 0 && m_countdownLockOnTime)
-            {
-                m_currentLockOnTime -= (float)delta;
-                if (m_currentLockOnTime <= 0 && m_countdownLockOnTime)
-                {
-                    m_countdownLockOnTime = false;
-                    m_lockedOn = true;
-                }
-            }
+            m_weapons[m_weaponIdx].Update((float)delta, m_target);
 
             if (m_currentSkippedTargetsResetTime > 0)
             {
@@ -472,7 +599,7 @@ namespace SFS
                 if (m_currentSkippedTargetsResetTime <= 0)
                     m_skippedTargets.Clear();
             }
-            UpdateTarget();
+            UpdateTargeting();
             UpdateAudio();
             if (m_MissileBeepTimer > 0)
                 m_MissileBeepTimer -= (float)delta;
@@ -544,12 +671,7 @@ namespace SFS
 
             m_bodiesInCone.Remove(body);
             m_skippedTargets.Remove(body);
-            if (m_target == body)
-            {
-                m_currentLockOnTime = 0;
-                m_countdownLockOnTime = false;
-                m_lockedOn = false;
-            }                           
+            m_additionalTargets.Remove(body);
         }
 
         public void SetSimpleControls(bool value)
@@ -571,7 +693,7 @@ namespace SFS
             if (!IsInGroup("Player"))
                 return;
 
-            if (m_lockedOn)
+            if (m_weapons[m_weaponIdx].IsLockedOn())
             {
                 if (!m_lockOnToneAudio.Playing)
                     m_lockOnToneAudio.Play();

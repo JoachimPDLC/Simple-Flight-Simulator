@@ -71,7 +71,7 @@ Min = 1.0
 Max = 3.0
 metadata/_custom_type_script = "uid://bunj0jw574kga"
 
-[node name="Plane" type="RigidBody3D" node_paths=PackedStringArray("m_controller", "m_afterBurners", "m_gameEntityComponent", "m_machineGun", "m_missileSystem", "m_sensorCone", "m_machineGunAudio") groups=["Enemies", "ResetNodes", "ShowOnMinimap"]]
+[node name="Plane" type="RigidBody3D" node_paths=PackedStringArray("m_controller", "m_afterBurners", "m_gameEntityComponent", "m_machineGun", "m_weapons", "m_sensorCone", "m_machineGunAudio") groups=["Enemies", "ResetNodes", "ShowOnMinimap", "Spectateable"]]
 physics_interpolation_mode = 2
 gravity_scale = 0.0
 center_of_mass_mode = 1
@@ -90,9 +90,8 @@ m_gameEntityComponent = NodePath("GameEntityComponent")
 m_team = 2
 kName = "NUG"
 m_machineGun = NodePath("MachineGun")
-m_missileSystem = NodePath("MissileSystem")
+m_weapons = [NodePath("MissileSystem")]
 m_sensorCone = NodePath("SensorCone")
-m_lockOnTime = 0.5
 m_targetDistanceCull = 1000000
 m_maxSpeed = 1000.0
 m_cruisingSpeed = 325.0
@@ -144,11 +143,9 @@ m_forwardVariance = 10.0
 m_bulletTimeVariance = 15000
 metadata/_custom_type_script = "uid://dfsff13uk6suj"
 
-[node name="MissileSystem" type="Node" parent="." node_paths=PackedStringArray("m_hardpoints", "m_owner", "m_launchAudio")]
+[node name="MissileSystem" type="Node" parent="." node_paths=PackedStringArray("m_hardpoints", "m_owner", "m_launchAudio", "m_sensorShape")]
 script = ExtResource("6_18x8q")
 m_hardpoints = [NodePath("../Hardpoint1"), NodePath("../Hardpoint2")]
-m_totalAmmo = 999
-m_infiniteAmmo = true
 m_owner = NodePath("..")
 m_missileReloadTime = 4.0
 m_missileScene = ExtResource("7_7s62d")
@@ -159,6 +156,10 @@ m_triggerRange = 5.0
 m_flightTime = 45.0
 m_detectionAngle = 25
 m_launchAudio = NodePath("../MissileLaunchAudio")
+kLockOnTime = 0.5
+m_sensorShape = NodePath("../SensorCone/CollisionShape3D")
+m_totalAmmo = 999
+m_infiniteAmmo = true
 metadata/_custom_type_script = "uid://c50cgn7mslcq5"
 
 [node name="Hardpoint1" type="Node3D" parent="."]

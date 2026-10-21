@@ -27,11 +27,17 @@ layout_mode = 2
 [node name="RichTextLabel" type="RichTextLabel" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2
 size_flags_vertical = 3
+focus_mode = 2
+theme_override_font_sizes/normal_font_size = 20
+bbcode_enabled = true
+selection_enabled = true
 
 [node name="LineEdit" type="LineEdit" parent="MarginContainer/VBoxContainer"]
 custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
+theme_override_font_sizes/font_size = 20
 placeholder_text = "..."
+caret_blink = true
 
 [node name="DevConsoleCommands" type="Node" parent="."]
 script = ExtResource("2_gm7w2")

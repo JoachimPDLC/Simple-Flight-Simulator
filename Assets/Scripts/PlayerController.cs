@@ -51,9 +51,9 @@ namespace SFS
 
         public void AddScore(int amount) { m_playerScore += amount; }
 
-        public override void _Input(InputEvent @event)
+        public override void _UnhandledInput(InputEvent @event)
         {
-            if (!kControlDisabledOverride)
+            if (!m_controlDisabledOverride)
             {
                 if (@event.IsActionPressed("Escape"))
                 {
@@ -64,12 +64,31 @@ namespace SFS
                 }
             }
 
-            if (m_plane == null || m_controlDisabled || kControlDisabledOverride ||
-                GetTree().Paused)
+            if (m_plane == null || m_controlDisabled || m_controlDisabledOverride ||
+                GetTree().Paused || Input.MouseMode != Input.MouseModeEnum.Captured)
                 return;
 
             if (@event.IsActionPressed("Shoot Missile"))            
                 m_plane.TryShootMissile();
+
+            if (@event is InputEventMouseButton)
+            {
+                InputEventMouseButton mouseButtonEvent = @event as InputEventMouseButton;
+                if (mouseButtonEvent.Pressed)
+                {
+                    if (mouseButtonEvent.ButtonIndex != MouseButton.WheelDown &&
+                        mouseButtonEvent.ButtonIndex != MouseButton.WheelUp)
+                    {
+                        return;
+                    }
+
+                    bool isEventMouseWheelDown = false;
+                    if (mouseButtonEvent.ButtonIndex == MouseButton.WheelDown)                    
+                        isEventMouseWheelDown = true;
+                    m_plane.SwitchWeapon(isEventMouseWheelDown);
+                    m_playerUI.OnSwitchedWeapon();
+                }
+            }
         }
 
         public override void _Process(double delta)
@@ -82,7 +101,8 @@ namespace SFS
                 m_intialDisabledControlLatch = true;
             }
 
-            if (m_plane == null || m_controlDisabled || kControlDisabledOverride)
+            if (m_plane == null || m_controlDisabled || m_controlDisabledOverride ||
+                GetTree().Paused || Input.MouseMode != Input.MouseModeEnum.Captured)
                 return;
 
             if (Input.IsActionJustPressed("Unlock Camera"))
@@ -124,7 +144,7 @@ namespace SFS
 
         public override void _PhysicsProcess(double delta)
         {
-            if (m_plane == null || m_controlDisabled || kControlDisabledOverride)
+            if (m_plane == null || m_controlDisabled || m_controlDisabledOverride)
                 return;
 
             if (Input.IsActionJustPressed("Shoot Gun"))            
@@ -204,7 +224,7 @@ namespace SFS
         {
             if (!kNoUI)
                 m_playerUI.OnKill();
-            m_plane.AddMissilesAmmo(m_rng.RandiRange(
+            m_plane.AddAmmo(m_rng.RandiRange(
                 m_gameManager.m_minAmmoGain,
                 m_gameManager.m_maxAmmoGain));
         }

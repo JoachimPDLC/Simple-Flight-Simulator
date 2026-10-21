@@ -648,7 +648,7 @@ script = ExtResource("13_qie43")
 m_captureMouse = false
 kNoUI = true
 m_plane = NodePath("../SubViewportContainer/SubViewport/Plane")
-kControlDisabledOverride = true
+m_controlDisabledOverride = true
 metadata/_custom_type_script = "uid://dxvqqlxgq3i64"
 
 [node name="SubViewportContainer" type="SubViewportContainer" parent="."]
@@ -694,6 +694,10 @@ far = 100000.0
 
 [node name="Reset" type="Timer" parent="SubViewportContainer/SubViewport/Plane/PlayerCamera"]
 wait_time = 5.0
+one_shot = true
+
+[node name="MouseRestTimer" type="Timer" parent="SubViewportContainer/SubViewport/Plane/PlayerCamera"]
+wait_time = 0.1
 one_shot = true
 
 [node name="Water" type="MeshInstance3D" parent="."]

@@ -1,4 +1,4 @@
-[gd_scene load_steps=56 format=3 uid="uid://d385ii5emiyki"]
+[gd_scene load_steps=57 format=3 uid="uid://d385ii5emiyki"]
 
 [ext_resource type="PackedScene" uid="uid://cyrjua1hoc3ks" path="res://Scenes/PlayerPlane.tscn" id="1_eqhe0"]
 [ext_resource type="Script" uid="uid://bvn3swkdc76vg" path="res://Assets/Scripts/PlayerUI.cs" id="2_k77ap"]
@@ -31,6 +31,7 @@
 [ext_resource type="Material" uid="uid://bbt6l8cdfrc47" path="res://Resources/ocean rocks.tres" id="28_odb6r"]
 [ext_resource type="Material" uid="uid://cralegt40sjcr" path="res://Resources/GreyBuilding.tres" id="28_y0yaw"]
 [ext_resource type="PackedScene" uid="uid://26s28cg3a3dx" path="res://Scenes/DevConsole.tscn" id="32_odb6r"]
+[ext_resource type="Script" uid="uid://rth0iwxuyp8t" path="res://Assets/Scripts/DebugCamera.cs" id="33_p4lnl"]
 [ext_resource type="Script" uid="uid://djusduuxf0voj" path="res://addons/SunshineClouds2/SunshineCloudsDriver.gd" id="41_11i6k"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ed8b8"]
@@ -147,6 +148,8 @@ outer_radius = 4020.0
 
 [node name="Root" type="Node3D"]
 
+[node name="DevConsole" parent="." instance=ExtResource("32_odb6r")]
+
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 0.94721, 0.320613, 0, -0.320613, 0.94721, 0, 0, 0)
 light_energy = 1.5
@@ -155,7 +158,7 @@ light_specular = 0.35
 shadow_enabled = true
 directional_shadow_mode = 1
 
-[node name="PlayerUI" type="Control" parent="." node_paths=PackedStringArray("m_plane", "m_pixelationViewport", "m_gameManager", "m_viewport", "m_hitMessage", "m_hitTimer", "m_killMessage", "m_killTimer", "m_missMessage", "m_missTimer", "m_damagedMessage", "m_damagedTimer", "m_stallMessage", "m_stallTimer", "m_missileMessage", "m_offCourseTimer", "m_offCourseMessage", "m_offCourseLabel", "m_pullUpMessage", "m_pullUpTimer", "m_pullUpRaycast", "m_enemyWaveMessage", "m_enemyWaveTimer", "m_flashingUI", "m_speedLabel", "m_altitudeLabel", "m_boreSight", "m_velocityMarker", "m_healthLabel", "m_hullLabel", "m_scoreLabel", "m_healthBar", "m_missileTypeLabel", "m_missileAmmoLabel", "m_missileContainer", "m_targetRect", "m_enemyRect", "m_reticleRect", "m_targetTrackerPivot", "m_targetLabels", "m_targetDistanceLabel", "m_targetNameLabel", "m_mainMenuButton", "m_restartButton", "m_totalScoreLabel", "m_totalTimeLabel", "m_resumeButton", "m_quitButton", "m_springArm", "m_controlsMainLabel", "m_controlsLabel", "m_simpleControlsLabel") groups=["PlayerUI"]]
+[node name="PlayerUI" type="Control" parent="." node_paths=PackedStringArray("m_plane", "m_pixelationViewport", "m_gameManager", "m_viewport", "m_hitMessage", "m_hitTimer", "m_killMessage", "m_killTimer", "m_missMessage", "m_missTimer", "m_damagedMessage", "m_damagedTimer", "m_stallMessage", "m_stallTimer", "m_missileMessage", "m_offCourseTimer", "m_offCourseMessage", "m_offCourseLabel", "m_pullUpMessage", "m_pullUpTimer", "m_pullUpRaycast", "m_enemyWaveMessage", "m_enemyWaveTimer", "m_flashingUI", "m_speedLabel", "m_altitudeLabel", "m_boreSight", "m_velocityMarker", "m_healthLabel", "m_hullLabel", "m_scoreLabel", "m_baseWeaponLabel", "m_selectedWeaponBox", "m_healthBar", "m_missileTypeLabel", "m_missileAmmoLabel", "m_missileContainer", "m_baseMissileIndicator", "m_targetRect", "m_additionalTargetRect", "m_enemyRect", "m_reticleRect", "m_targetTrackerPivot", "m_targetLabels", "m_targetDistanceLabel", "m_targetNameLabel", "m_mainMenuButton", "m_restartButton", "m_totalScoreLabel", "m_totalTimeLabel", "m_resumeButton", "m_quitButton", "m_springArm", "m_controlsMainLabel", "m_controlsLabel", "m_simpleControlsLabel") groups=["PlayerUI"]]
 process_mode = 3
 modulate = Color(1, 1.3, 1, 1)
 z_index = 1
@@ -202,14 +205,19 @@ m_velocityMarker = NodePath("VelocityMarker")
 m_healthLabel = NodePath("BottomRightHud/Health")
 m_hullLabel = NodePath("BottomRightHud/Hull")
 m_scoreLabel = NodePath("Score")
+m_baseWeaponLabel = NodePath("BottomRightHud/WeaponLabels/WeaponName")
+m_selectedWeaponBox = NodePath("BottomRightHud/SelectedWeaponRect")
+m_selectedWeaponBoxOffset = Vector2(-9, 5)
 m_healthBar = NodePath("BottomRightHud/ProgressBar")
 m_availableMissileColor = Color(0.478431, 1, 0.164706, 0.784314)
 m_emptyMissileColor = Color(0.223529, 0.223529, 0.223529, 1)
-m_missileTypeLabel = NodePath("BottomRightHud/STDM")
+m_missileTypeLabel = NodePath("BottomRightHud/WeaponLabels/WeaponName")
 m_missileAmmoLabel = NodePath("BottomRightHud/Ammo")
 m_missileContainer = NodePath("BottomRightHud/MissileContainer")
+m_baseMissileIndicator = NodePath("BottomRightHud/MissileContainer/ColorRect")
 m_missileAlertScene = ExtResource("4_ry528")
 m_targetRect = NodePath("TargetRect")
+m_additionalTargetRect = NodePath("AdditionalTargetRect")
 m_enemyRect = NodePath("EnemyRect")
 m_reticleRect = NodePath("Reticle")
 m_minRectScale = 0.6
@@ -348,10 +356,10 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -329.0
+offset_left = -323.0
 offset_top = -202.0
-offset_right = -289.0
-offset_bottom = -162.0
+offset_right = -116.0
+offset_bottom = -73.0
 grow_horizontal = 0
 grow_vertical = 0
 scale = Vector2(1.5, 1.5)
@@ -386,19 +394,6 @@ theme_override_constants/outline_size = 10
 theme_override_font_sizes/font_size = 21
 text = "100"
 
-[node name="STDM" type="Label" parent="PlayerUI/BottomRightHud"]
-layout_mode = 0
-offset_left = -49.0
-offset_top = 38.0
-offset_right = 34.0
-offset_bottom = 125.0
-theme_override_colors/font_color = Color(0.478431, 1, 0.164706, 0.784314)
-theme_override_colors/font_outline_color = Color(0.0920325, 0.251892, 7.21961e-08, 0.784314)
-theme_override_constants/outline_size = 10
-theme_override_font_sizes/font_size = 30
-text = "STDM
-"
-
 [node name="Ammo" type="Label" parent="PlayerUI/BottomRightHud"]
 layout_mode = 0
 offset_left = 61.0
@@ -412,19 +407,39 @@ theme_override_font_sizes/font_size = 30
 text = "999
 "
 
+[node name="WeaponLabels" type="VBoxContainer" parent="PlayerUI/BottomRightHud"]
+custom_minimum_size = Vector2(0, 200)
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -83.0
+offset_top = -138.667
+offset_bottom = 61.3333
+grow_horizontal = 0
+alignment = 2
+
+[node name="WeaponName" type="Label" parent="PlayerUI/BottomRightHud/WeaponLabels"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.478431, 1, 0.164706, 0.784314)
+theme_override_colors/font_outline_color = Color(0.0920325, 0.251892, 7.21961e-08, 0.784314)
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 30
+text = "NONAME"
+horizontal_alignment = 2
+
 [node name="MissileContainer" type="HBoxContainer" parent="PlayerUI/BottomRightHud"]
+custom_minimum_size = Vector2(100, 0)
 layout_mode = 0
-offset_left = 40.0
+offset_left = -45.3333
 offset_top = 42.0
-offset_right = 58.0
+offset_right = 54.6667
 offset_bottom = 82.0
 mouse_filter = 2
+alignment = 2
 
 [node name="ColorRect" type="ColorRect" parent="PlayerUI/BottomRightHud/MissileContainer"]
-custom_minimum_size = Vector2(5, 0)
-layout_mode = 2
-
-[node name="ColorRect2" type="ColorRect" parent="PlayerUI/BottomRightHud/MissileContainer"]
+visible = false
 custom_minimum_size = Vector2(5, 0)
 layout_mode = 2
 
@@ -442,6 +457,19 @@ theme_override_styles/fill = SubResource("StyleBoxFlat_l6ya2")
 step = 1.0
 rounded = true
 show_percentage = false
+
+[node name="SelectedWeaponRect" type="NinePatchRect" parent="PlayerUI/BottomRightHud"]
+modulate = Color(0.257, 0.597, 0, 0.836)
+layout_mode = 0
+offset_left = 115.0
+offset_top = 24.0
+offset_right = 1175.0
+offset_bottom = 424.0
+scale = Vector2(0.09, 0.09)
+texture = ExtResource("5_l6ya2")
+region_rect = Rect2(0, -1, 242, 243)
+patch_margin_left = 13
+patch_margin_right = 13
 
 [node name="TargetRect" type="TextureRect" parent="PlayerUI"]
 visible = false
@@ -495,6 +523,28 @@ theme_override_colors/font_outline_color = Color(0.0920325, 0.251892, 7.21961e-0
 theme_override_constants/outline_size = 10
 theme_override_font_sizes/font_size = 25
 text = "TRGT"
+
+[node name="AdditionalTargetRect" type="TextureRect" parent="PlayerUI"]
+visible = false
+modulate = Color(0.478431, 1, 0.164706, 0.784314)
+material = SubResource("ShaderMaterial_oieil")
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -28.0
+offset_top = -30.0
+offset_right = 29.0
+offset_bottom = 27.0
+grow_horizontal = 2
+grow_vertical = 2
+rotation = 0.785398
+pivot_offset = Vector2(28.5, 28.5)
+mouse_filter = 2
+texture = ExtResource("5_l6ya2")
+expand_mode = 1
 
 [node name="EnemyRect" type="TextureRect" parent="PlayerUI"]
 visible = false
@@ -950,7 +1000,7 @@ metadata/_custom_type_script = "uid://b5bg8486m2wig"
 [node name="DroneWave" type="Node" parent="GameManager" node_paths=PackedStringArray("m_spawnAreas")]
 script = ExtResource("14_ex6dp")
 m_spawnAreas = [NodePath("CollisionShape3D")]
-m_enemies = Array[PackedScene]([ExtResource("12_lko2l")])
+m_enemies = Array[PackedScene]([ExtResource("12_lko2l"), ExtResource("12_lko2l"), ExtResource("12_lko2l"), ExtResource("12_lko2l")])
 m_spawnLookingAtPlayer = false
 m_spawnRotation = Vector3(0, -180, 0)
 metadata/_custom_type_script = "uid://cvlb13ypvvuh2"
@@ -1064,7 +1114,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 206.33, 5000, 5978.84)
 shape = SubResource("BoxShape3D_yl3ua")
 debug_color = Color(0.866667, 0, 0.843137, 1)
 
-[node name="PlayerController" type="Node" parent="." node_paths=PackedStringArray("m_gameManager", "m_playerCamera", "m_plane")]
+[node name="PlayerController" type="Node" parent="." node_paths=PackedStringArray("m_gameManager", "m_playerCamera", "m_plane") groups=["PlayerController"]]
 process_mode = 3
 script = ExtResource("16_rb7ul")
 m_gameManager = NodePath("../GameManager")
@@ -1096,11 +1146,10 @@ render_target_update_mode = 4
 
 [node name="Plane" parent="ScreenViewport/SubViewport" node_paths=PackedStringArray("m_controller") instance=ExtResource("1_eqhe0")]
 physics_interpolation_mode = 2
-transform = Transform3D(-1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, -20.916, 4000, 13407)
+transform = Transform3D(-1, 0, -1.50996e-07, 0, 1, 0, 1.50996e-07, 0, -1, -20.916, 4000, 13407)
 can_sleep = false
 linear_velocity = Vector3(0, 0, -325)
 m_controller = NodePath("../../../PlayerController")
-m_lockOnTime = 1.5
 m_brakeSpeed = 0.0
 m_flapsRetractSpeed = 125.0
 
@@ -1127,6 +1176,10 @@ far = 1e+06
 
 [node name="CameraResetTimer" type="Timer" parent="ScreenViewport/SubViewport/Plane/PlayerCamera"]
 wait_time = 5.0
+one_shot = true
+
+[node name="MouseRestTimer" type="Timer" parent="ScreenViewport/SubViewport/Plane/PlayerCamera"]
+wait_time = 0.1
 one_shot = true
 
 [node name="Pivot" type="Node3D" parent="ScreenViewport/SubViewport/Plane"]
@@ -1157,6 +1210,26 @@ target_position = Vector3(0, 0, 2500)
 collision_mask = 3
 debug_shape_custom_color = Color(1, 0, 1, 1)
 debug_shape_thickness = 5
+
+[node name="Node3D" type="Node3D" parent="ScreenViewport/SubViewport" node_paths=PackedStringArray("m_camera3D", "m_mouseInputReset") groups=["DebugCamera"]]
+process_mode = 4
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 492.968, 0)
+visible = false
+script = ExtResource("33_p4lnl")
+m_mouseScale = 0.3
+kRotationLerpWeight = 0.9
+m_camera3D = NodePath("DebugCamera")
+m_mouseInputReset = NodePath("DebugCamera/MouseRestTimerDebug")
+metadata/_custom_type_script = "uid://rth0iwxuyp8t"
+
+[node name="DebugCamera" type="Camera3D" parent="ScreenViewport/SubViewport/Node3D"]
+visible = false
+cull_mask = 1
+far = 1e+06
+
+[node name="MouseRestTimerDebug" type="Timer" parent="ScreenViewport/SubViewport/Node3D/DebugCamera"]
+wait_time = 0.1
+one_shot = true
 
 [node name="PauseMenu" type="VBoxContainer" parent="."]
 process_mode = 3
@@ -1230,7 +1303,8 @@ transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, 0, 0, 
 
 [node name="IslandBody" type="CSGCombiner3D" parent="MainIsland"]
 use_collision = true
-collision_layer = 3
+collision_layer = 7
+collision_mask = 7
 
 [node name="CSGSphere3D5" type="CSGSphere3D" parent="MainIsland/IslandBody"]
 transform = Transform3D(50, 0, 0, 0, 27.8626, 41.5172, 0, -41.5172, 27.8626, -2191.7, -3306.46, 2407.83)
@@ -1396,7 +1470,7 @@ smooth_faces = false
 material = ExtResource("26_leul7")
 
 [node name="CSGSphere3D30" type="CSGSphere3D" parent="MainIsland/IslandBody"]
-transform = Transform3D(40.4949, 1.78178, -29.2744, -7.91141e-08, 49.9077, 3.03762, 29.3285, -2.46016, 40.4201, 2485.85, -4157.99, 3985.45)
+transform = Transform3D(40.4949, 1.78178, -29.2743, -7.91141e-08, 49.9077, 3.03762, 29.3285, -2.46016, 40.4201, 2485.85, -4157.99, 3985.45)
 radius = 100.0
 radial_segments = 4
 rings = 8
@@ -1543,6 +1617,8 @@ sides = 11
 
 [node name="Base" type="CSGCombiner3D" parent="MainIsland"]
 use_collision = true
+collision_layer = 7
+collision_mask = 7
 
 [node name="CSGTorus3D2" type="CSGTorus3D" parent="MainIsland/Base"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3426, -3.84619, -3650.16)
@@ -4403,6 +4479,7 @@ metadata/_custom_type_script = "uid://djusduuxf0voj"
 offset_top = 666.0
 offset_right = 414.0
 offset_bottom = 1080.0
+mouse_filter = 2
 theme_override_constants/margin_left = 32
 theme_override_constants/margin_top = 32
 theme_override_constants/margin_right = 32
@@ -4491,5 +4568,3 @@ modulate = Color(0, 0.576471, 0, 0.733333)
 text = "W"
 font_size = 80
 outline_size = 0
-
-[node name="DevConsole" parent="." instance=ExtResource("32_odb6r")]

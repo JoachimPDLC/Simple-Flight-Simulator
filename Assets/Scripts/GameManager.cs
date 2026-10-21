@@ -37,6 +37,7 @@ namespace SFS
 
         public override void _Ready()
         {
+            GlobalSettings.sUsedCheats = false;
             m_player = GetTree().GetFirstNodeInGroup("Player") as Plane;
             Debug.Assert(m_player != null, "GameManager could not find Player!");
             foreach (EnemyWave wave in m_waves)

@@ -50,6 +50,10 @@ namespace SFS
         [Export] private Godot.Label m_healthLabel;
         [Export] private Godot.Label m_hullLabel;
         [Export] private Godot.Label m_scoreLabel;
+        [Export] private Godot.Label m_baseWeaponLabel;
+        List<Godot.Label> m_weaponLabels = new();
+        [Export] private Godot.NinePatchRect m_selectedWeaponBox;
+        [Export] private Vector2 m_selectedWeaponBoxOffset;
 
         [ExportGroup("Health")]
         [Export] private int m_screenPosAdjustment = 25;
@@ -61,6 +65,7 @@ namespace SFS
         [Export] private Godot.Label m_missileTypeLabel;
         [Export] private Godot.Label m_missileAmmoLabel;
         [Export] private Godot.HBoxContainer m_missileContainer;
+        [Export] private ColorRect m_baseMissileIndicator;
         private Godot.Collections.Array<ColorRect> m_missileIndicators = new();
 
         [ExportGroup("IncomingMissiles")]
@@ -69,6 +74,7 @@ namespace SFS
 
         [ExportGroup("Targeting")]
         [Export] private Godot.TextureRect m_targetRect;
+        [Export] private Godot.TextureRect m_additionalTargetRect;
         [Export] private Godot.TextureRect m_enemyRect;
         [Export] private Godot.TextureRect m_reticleRect;
         [Export] private float m_minRectScale;
@@ -82,6 +88,7 @@ namespace SFS
         [Export] private float kReticleColorTime;
         private float m_currentReticleColorTime;
         [Export] private int m_reticleAppearDistance;
+        private List<Godot.TextureRect> m_additionalTargetRects = new();
         private List<Godot.TextureRect> m_textureRects = new();
         [Export] private Godot.Color m_targetColor;
         [Export] private Godot.Color m_lockedTargetColor;
@@ -119,12 +126,6 @@ namespace SFS
         public override void _Ready()
         {
             base._Ready();
-            Godot.Collections.Array<Node> children = m_missileContainer.GetChildren();
-            foreach (Node child in children)
-            {
-                ColorRect rect = child as ColorRect;
-                m_missileIndicators.Add(rect);
-            }
             m_gameEntityComponent = m_plane.GetGameEntityComponent();
             m_healthBar.MaxValue = m_gameEntityComponent.m_maxHealth;
             m_camera = GetTree().GetFirstNodeInGroup("Camera") as Camera3D;
@@ -141,43 +142,16 @@ namespace SFS
 
             kBaseCameraDistance = m_springArm.SpringLength;
 
-            // Init messages
-            m_missMessage.Hide();
-            m_missTimer.Timeout += () => { m_missMessage.Hide(); };
-            m_hitMessage.Hide();
-            m_hitTimer.Timeout += () => { m_hitMessage.Hide(); };
-            m_killMessage.Hide();
-            m_killTimer.Timeout += () => { m_killMessage.Hide(); };
-            m_damagedMessage.Hide();
-            m_damagedTimer.Timeout += () => { m_damagedMessage.Hide(); };
-            m_stallMessage.Hide();
-            m_stallTimer.Timeout += () => { m_stallMessage.Hide(); };
-            m_missileMessage.Hide();
-            m_offCourseTimer.Timeout += () => { m_offCourseMessage.Hide(); };
-            m_offCourseMessage.Hide();
-            m_pullUpTimer.Timeout += () => { m_pullUpMessage.Hide(); };
-            m_pullUpMessage.Hide();
-            m_enemyWaveTimer.Timeout += () => { m_enemyWaveMessage.Hide(); };
-            m_enemyWaveMessage.Hide();
+            InitWeaponUI();
+            InitMessagesAndButtons();
 
-            m_totalScoreLabel.Hide();
-            m_totalTimeLabel.Hide();
-            m_mainMenuButton.Hide();
-            m_restartButton.Hide();
+            LateInit();
+        }
 
-            m_controlsLabel.Hide();
-            m_simpleControlsLabel.Hide();
-
-            m_reticleRect.Hide();
-            m_enemyRect.Hide();
-
-            m_resumeButton.Hide();
-            m_quitButton.Hide();
-
-            m_mainMenuButton.Pressed += MainMenuButtonPressed;
-            m_restartButton.Pressed += RestartButtonPressed;
-            m_resumeButton.Pressed += ResumeButtonPressed;
-            m_quitButton.Pressed += QuitButtonPressed;
+        private async void LateInit()
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            OnSwitchedWeapon();
         }
 
         public override void _Process(double delta)
@@ -234,11 +208,64 @@ namespace SFS
             }
         }
 
-        public override void _PhysicsProcess(double delta)
+        private void InitWeaponUI()
         {
-            var spaceState = m_plane.GetWorld3D().DirectSpaceState;
+            m_baseMissileIndicator.Hide();
+            List<string> names = m_plane.GetWeaponsUINames();
+            m_baseWeaponLabel.Hide();
+            while (m_weaponLabels.Count < names.Count)
+            {
+                Node duplicatedNode = m_baseWeaponLabel.Duplicate();
+                m_baseWeaponLabel.GetParent().AddChild(duplicatedNode);
+                Label duplicatedLabel = duplicatedNode as Label;
+                m_weaponLabels.Add(duplicatedLabel);
+                duplicatedLabel.Show();
+            }
 
+            for (int i = 0; i < names.Count; i++)            
+                m_weaponLabels[i].Text = names[i];
         }
+
+        private void InitMessagesAndButtons()
+        {
+            m_missMessage.Hide();
+            m_missTimer.Timeout += () => { m_missMessage.Hide(); };
+            m_hitMessage.Hide();
+            m_hitTimer.Timeout += () => { m_hitMessage.Hide(); };
+            m_killMessage.Hide();
+            m_killTimer.Timeout += () => { m_killMessage.Hide(); };
+            m_damagedMessage.Hide();
+            m_damagedTimer.Timeout += () => { m_damagedMessage.Hide(); };
+            m_stallMessage.Hide();
+            m_stallTimer.Timeout += () => { m_stallMessage.Hide(); };
+            m_missileMessage.Hide();
+            m_offCourseTimer.Timeout += () => { m_offCourseMessage.Hide(); };
+            m_offCourseMessage.Hide();
+            m_pullUpTimer.Timeout += () => { m_pullUpMessage.Hide(); };
+            m_pullUpMessage.Hide();
+            m_enemyWaveTimer.Timeout += () => { m_enemyWaveMessage.Hide(); };
+            m_enemyWaveMessage.Hide();
+
+            m_totalScoreLabel.Hide();
+            m_totalTimeLabel.Hide();
+            m_mainMenuButton.Hide();
+            m_restartButton.Hide();
+
+            m_controlsLabel.Hide();
+            m_simpleControlsLabel.Hide();
+
+            m_reticleRect.Hide();
+            m_enemyRect.Hide();
+
+            m_resumeButton.Hide();
+            m_quitButton.Hide();
+
+            m_mainMenuButton.Pressed += MainMenuButtonPressed;
+            m_restartButton.Pressed += RestartButtonPressed;
+            m_resumeButton.Pressed += ResumeButtonPressed;
+            m_quitButton.Pressed += QuitButtonPressed;
+        }
+
 
         private void UpdateReticle()
         {
@@ -305,9 +332,9 @@ namespace SFS
 
         private void UpdateAmmo()
         {
-            m_missileAmmoLabel.Text = m_plane.GetMissilesAmmo().ToString();
-            int numMissiles = m_plane.GetNumMissiles();
-            for (int i = m_missileIndicators.Count - 1; i >= 0; i--)
+            m_missileAmmoLabel.Text = m_plane.GetTotalAmmo().ToString();
+            int numMissiles = m_plane.GetCurrentAmmo();
+            for (int i = m_plane.GetMaxCurrentAmmo() - 1; i >= 0; i--)
             {
                 if (numMissiles > 0)
                 {
@@ -369,22 +396,27 @@ namespace SFS
 
         private void UpdateTargets()
         {
-            Godot.Collections.Array<Node> enemies = GetTree().GetNodesInGroup("Enemies");
-            for (int i = enemies.Count - 1; i >= 0; i--)
+            List<Node3D> additionalTargets = m_plane.GetAdditionalTargets();
+            // Get visible enemies on screen that are not too far away.
+            Godot.Collections.Array<Node> nodeEnemies = GetTree().GetNodesInGroup("Enemies");
+            Godot.Collections.Array<Node3D> enemies = new();
+            for (int i = nodeEnemies.Count - 1; i >= 0; i--)
             {
-                if (enemies[i].ProcessMode == ProcessModeEnum.Disabled)
-                    enemies.Remove(enemies[i]);
+                if (nodeEnemies[i].ProcessMode == ProcessModeEnum.Disabled)
+                    continue;
 
-                Node3D node3D = enemies[i] as Node3D;
+                Node3D node3D = nodeEnemies[i] as Node3D;
 
                 if (node3D == null)
-                    enemies.Remove(enemies[i]);
+                    continue;
 
                 if (node3D.GlobalPosition.DistanceTo(m_plane.GlobalPosition) >
                     m_targetDistanceCull)
                 {
-                    enemies.Remove(enemies[i]);
+                    continue;
                 }
+
+                enemies.Add(node3D);
             }
 
             while (enemies.Count > m_textureRects.Count)
@@ -392,6 +424,13 @@ namespace SFS
                 Node newRect = m_enemyRect.Duplicate();
                 AddChild(newRect);
                 m_textureRects.Add(newRect as TextureRect);
+            }
+
+            while (m_plane.GetAdditionalTargets().Count > m_additionalTargetRects.Count)
+            {
+                Node newAdditionalTargetRect = m_additionalTargetRect.Duplicate();
+                AddChild(newAdditionalTargetRect);
+                m_additionalTargetRects.Add(newAdditionalTargetRect as TextureRect);
             }
 
             if (m_plane.GetTarget() == null)
@@ -403,20 +442,28 @@ namespace SFS
             {
                 foreach (var rect in m_textureRects)
                     rect.Hide();
+                foreach (var rect in m_additionalTargetRects)
+                    rect.Hide();
                 m_targetRect.Hide();
                 return;
             }
 
+            int additionalTextureRectIdx = 0;
             for (int i = 0; i < m_textureRects.Count; i++)
             {
                 m_textureRects[i].Hide();
+                if (i < m_additionalTargetRects.Count)
+                    m_additionalTargetRects[i].Hide();
+
                 if (i < enemies.Count)
                 {
-                    Node3D currentEnemy = enemies[i] as Node3D;
-                    Vector3 enemyPos = currentEnemy.GlobalPosition;
+                    if (!IsInstanceValid(enemies[i]))
+                        continue;
+
+                    Vector3 enemyPos = enemies[i].GlobalPosition;
 
                     // Handle current target
-                    if (currentEnemy == m_plane.GetTarget())
+                    if (enemies[i] == m_plane.GetTarget())
                     {
                         if (m_camera.IsPositionBehind(enemyPos))
                         {
@@ -427,61 +474,80 @@ namespace SFS
                         m_textureRects[i].Show();
                         int distance = (int)m_plane.GlobalPosition.DistanceTo(enemyPos);
                         m_targetDistanceLabel.Text = distance.ToString();
-                        Plane enemyPlane = currentEnemy as Plane;
+                        Plane enemyPlane = enemies[i] as Plane; // should change
                         Debug.Assert(enemyPlane != null, "Enemy as plane was null!");
                         m_targetNameLabel.Text = enemyPlane.kName;
-                        Vector2 planePosOnScreen = m_camera.UnprojectPosition(enemyPos);
-                        planePosOnScreen *= m_pixelationViewport.StretchShrink;
-                        Vector2 pos = new(planePosOnScreen.X - (m_targetRect.Size.X / 2),
-                            planePosOnScreen.Y - (m_targetRect.Size.Y / 2));
-                        m_targetRect.Position = pos;
-                        m_textureRects[i].Position = pos;
+
+                        Vector2 screenPos = GetScreenPosition(enemyPos);
+                        m_targetRect.Position = screenPos;
+                        m_textureRects[i].Position = screenPos;
                         SetScale(m_targetRect, enemyPos);
                         SetScale(m_textureRects[i], enemyPos);
 
-                        if (!m_plane.m_countdownLockOnTime && !m_plane.IsLockedOn())
+                        if (!m_plane.IsLockingOn() && !m_plane.IsLockedOn())
                         {
                             m_targetRect.Modulate = m_targetColor;
                             m_textureRects[i].Modulate = m_targetColor;
                             continue;
                         }
 
-                        Color color = m_targetColor;
-                        float lockProgress = m_plane.GetLockOnPercentage();
-                        if (lockProgress <= 0)
-                            color = m_targetColor;
-                        else if (lockProgress >= 100)
-                            color = m_lockedTargetColor;
-                        else
-                        {
-                            color = m_targetColor.Lerp(m_lockedTargetColor,
-                                lockProgress / 100);
-                        }
-
+                        // Update lock-on color
+                        Color color = CalculateLockColor();
                         m_targetRect.Modulate = color;
                         m_textureRects[i].Modulate = color;
                     }
-                    else
+                    else if (additionalTargets.Contains(enemies[i]))
                     {
-                        if (m_camera.IsPositionBehind(enemyPos))
-                        {
-                            m_textureRects[i].Hide();
-                            continue;
-                        }
+                        Vector3 pos = additionalTargets[additionalTextureRectIdx].GlobalPosition;
+
+                        if (m_camera.IsPositionBehind(pos))                        
+                            continue;                        
+                        
+                        Color color = CalculateLockColor();
+                        if (!m_plane.IsInTargetingCone(enemies[i]))                        
+                            color = m_targetColor;                        
+
+                        Vector2 screenPos = GetScreenPosition(pos);
+
+                        m_additionalTargetRects[additionalTextureRectIdx].Show();
+                        m_textureRects[i].Show();
+                        m_additionalTargetRects[additionalTextureRectIdx].Position = screenPos;
+                        m_textureRects[i].Position = screenPos;
+                        m_additionalTargetRects[additionalTextureRectIdx].Modulate = color;
+                        m_textureRects[i].Modulate = color;
+                        SetScale(m_additionalTargetRects[additionalTextureRectIdx], pos);
+                        SetScale(m_textureRects[i], pos);
+
+                        ++additionalTextureRectIdx;
+                    }
+                    else // Handles non-target nor additional target enemies
+                    {
+                        if (m_camera.IsPositionBehind(enemyPos))                        
+                            continue;                        
                         m_textureRects[i].Show();
                         m_textureRects[i].Modulate = m_targetColor;
-                        Godot.Vector2 planePosOnScreen = m_camera.UnprojectPosition(enemyPos);
-                        planePosOnScreen *= m_pixelationViewport.StretchShrink;
-                        Godot.Vector2 pos = new Vector2(planePosOnScreen.X - (m_targetRect.Size.X / 2),
-                            planePosOnScreen.Y - (m_targetRect.Size.Y / 2));
-                        m_textureRects[i].Position = pos;
+                        m_textureRects[i].Position = GetScreenPosition(enemyPos);
                         SetScale(m_textureRects[i], enemyPos);
                     }
                 }
-                else
-                    m_textureRects[i].Hide();
             }
         }
+
+        private Color CalculateLockColor()
+        {
+            Color color;
+            float lockProgress = m_plane.GetLockOnPercentage();
+            if (lockProgress <= 0)
+                color = m_targetColor;
+            else if (lockProgress >= 100)
+                color = m_lockedTargetColor;
+            else
+            {
+                color = m_targetColor.Lerp(m_lockedTargetColor,
+                    lockProgress / 100);
+            }
+            return color;
+        }        
 
         private void SetScale(TextureRect rect, Vector3 enemyPos)
         {            
@@ -494,6 +560,14 @@ namespace SFS
 
             if (rect == m_targetRect)
                 m_targetLabels.Scale = new(1 / scale, 1 / scale);
+        }
+        private Vector2 GetScreenPosition(Vector3 pos)
+        {
+            Vector2 enemyPosOnScreen = m_camera.UnprojectPosition(pos);
+            enemyPosOnScreen *= m_pixelationViewport.StretchShrink;
+            Vector2 screenPos = new(enemyPosOnScreen.X - (m_targetRect.Size.X / 2),
+                enemyPosOnScreen.Y - (m_targetRect.Size.Y / 2));
+            return screenPos;
         }
 
         private void UpdateTargetTracker()
@@ -733,7 +807,8 @@ namespace SFS
             }
 
             // Save the new player scores.
-            PlayerScores.Save();
+            if (!GlobalSettings.sUsedCheats)
+                PlayerScores.Save();
         }
 
         public void ShowPauseMenu()
@@ -751,6 +826,52 @@ namespace SFS
             m_restartButton.Hide();
             m_resumeButton.Hide();
             m_viewport.StretchShrink = (int)kDefaultStretchShrink;
+        }
+        public void OnSwitchedWeapon()
+        {
+            int maxCurrentAmmo = m_plane.GetMaxCurrentAmmo();
+            while (maxCurrentAmmo > m_missileIndicators.Count)
+            {
+                Node duplicatedNode = m_baseMissileIndicator.Duplicate();
+                m_baseMissileIndicator.GetParent().AddChild(duplicatedNode);
+                ColorRect duplicatedRect = duplicatedNode as ColorRect;
+                m_missileIndicators.Add(duplicatedRect);
+                duplicatedRect.Show();
+            }
+
+            // Hide missile indicators that are too many compared
+            // to the current weapon's ammo.
+            int mslIndicCount = m_missileIndicators.Count;
+            if (mslIndicCount > maxCurrentAmmo)
+            {
+                int difference = mslIndicCount - maxCurrentAmmo;
+                for (int i = mslIndicCount - 1; i >= maxCurrentAmmo; i--)                
+                    m_missileIndicators[i].Hide();                
+            }
+            else
+            {
+                for (int i = 0; i < mslIndicCount; i++)
+                {
+                    m_missileIndicators[i].Show();
+                }
+            }
+
+            UpdateSelectedWeaponBox();
+        }
+
+        private void UpdateSelectedWeaponBox()
+        {
+            // UpdateSelected weapon box
+            string currentWeapon = m_plane.GetCurrentWeaponUIName();
+            foreach (var label in m_weaponLabels)
+            {
+                if (label.Text == currentWeapon)
+                {
+                    m_selectedWeaponBox.GlobalPosition = label.GlobalPosition;
+                    m_selectedWeaponBox.GlobalPosition += m_selectedWeaponBoxOffset;
+                    return;
+                }
+            }
         }
     }
 }

@@ -7,5 +7,6 @@ namespace SFS
         public static bool sUseSimpleControls = false;
         public static bool sMusicAudioStreamSpawned = false;
         public static bool sSpawnEnemies = true;
+        public static bool sUsedCheats = false;
     }
 }

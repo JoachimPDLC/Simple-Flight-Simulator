@@ -1,4 +1,4 @@
-[gd_scene load_steps=22 format=3 uid="uid://cyrjua1hoc3ks"]
+[gd_scene load_steps=23 format=3 uid="uid://cyrjua1hoc3ks"]
 
 [ext_resource type="Script" uid="uid://bw32kwcou7spo" path="res://Assets/Scripts/Plane.cs" id="1_d55yf"]
 [ext_resource type="PackedScene" uid="uid://dlc0xrgiocu76" path="res://Scenes/Explosion.tscn" id="2_2e214"]
@@ -25,9 +25,13 @@ point_count = 3
 [sub_resource type="BoxShape3D" id="BoxShape3D_kbql0"]
 size = Vector3(4.79833, 6.62445, 2.03402)
 
-[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_cgct3"]
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_r5ynn"]
 radius = 1000.0
 height = 2500.0
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_fagqx"]
+radius = 2000.0
+height = 4000.0
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_fagqx"]
 material = ExtResource("16_r5ynn")
@@ -35,7 +39,7 @@ top_radius = 0.3
 bottom_radius = 0.3
 height = 4800.0
 
-[node name="Plane" type="RigidBody3D" node_paths=PackedStringArray("m_afterBurners", "m_gameEntityComponent", "m_machineGun", "m_missileSystem", "m_sensorCone", "m_machineGunAudio", "m_lockOnToneAudio", "m_missileAlertBeepAudio", "m_alertBeepAudio") groups=["Player", "ShowOnMinimap"]]
+[node name="Plane" type="RigidBody3D" node_paths=PackedStringArray("m_afterBurners", "m_gameEntityComponent", "m_machineGun", "m_weapons", "m_sensorCone", "m_machineGunAudio", "m_lockOnToneAudio", "m_missileAlertBeepAudio", "m_alertBeepAudio") groups=["Player", "ShowOnMinimap", "Spectateable"]]
 gravity_scale = 0.0
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0, -0.869635)
@@ -52,9 +56,8 @@ m_afterBurners = [NodePath("EngineAfterburner"), NodePath("EngineAfterburner2")]
 m_gameEntityComponent = NodePath("GameEntityComponent")
 m_team = 1
 m_machineGun = NodePath("MachineGun")
-m_missileSystem = NodePath("MissileSystem")
+m_weapons = [NodePath("MSL"), NodePath("4AAM")]
 m_sensorCone = NodePath("Area3D")
-m_lockOnTime = 0.5
 m_maxSpeed = 1556.0
 m_cruisingSpeed = 325.0
 m_brakeSpeed = 0.1
@@ -95,35 +98,68 @@ m_angleVariance = 1.0
 m_forwardVariance = 10.0
 m_bulletTimeVariance = 15000
 
-[node name="MissileSystem" type="Node" parent="." node_paths=PackedStringArray("m_hardpoints", "m_owner", "m_launchAudio")]
+[node name="MSL" type="Node" parent="." node_paths=PackedStringArray("m_hardpoints", "m_owner", "m_launchAudio", "m_sensorShape")]
 script = ExtResource("7_f2x8e")
 m_hardpoints = [NodePath("../Hardpoint1"), NodePath("../Hardpoint2")]
-m_totalAmmo = 20
 m_owner = NodePath("..")
 m_missileReloadTime = 2.0
 m_missileScene = ExtResource("8_cgct3")
 m_damage = 30
-m_thrust = 55000.0
-m_turnSpeed = 0.5
+m_thrust = 2000.0
+m_turnSpeed = 0.8
 m_triggerRange = 10.0
 m_flightTime = 60.0
-m_detectionAngle = 45
+m_detectionAngle = 60
 m_launchAudio = NodePath("../MissileLaunchAudio")
+kUIName = "STDM"
+kLockOnTime = 1.0
+m_sensorShape = NodePath("../Area3D/MSLCone")
+m_totalAmmo = 20
+metadata/_custom_type_script = "uid://c50cgn7mslcq5"
+
+[node name="4AAM" type="Node" parent="." node_paths=PackedStringArray("m_hardpoints", "m_owner", "m_launchAudio", "m_sensorShape")]
+script = ExtResource("7_f2x8e")
+m_hardpoints = [NodePath("../Hardpoint1"), NodePath("../Hardpoint2"), NodePath("../Hardpoint3"), NodePath("../Hardpoint4")]
+m_owner = NodePath("..")
+m_missileReloadTime = 2.0
+m_missileScene = ExtResource("8_cgct3")
+m_damage = 60
+m_thrust = 2000.0
+m_turnSpeed = 0.6
+m_triggerRange = 10.0
+m_flightTime = 60.0
+m_detectionAngle = 60
+m_launchAudio = NodePath("../MissileLaunchAudio")
+kUIName = "4AAM"
+kLockOnTime = 1.0
+m_sensorShape = NodePath("../Area3D/4AAMCone")
+m_totalAmmo = 20
+m_numAdditionalLocks = 3
 metadata/_custom_type_script = "uid://c50cgn7mslcq5"
 
 [node name="Area3D" type="Area3D" parent="."]
 collision_layer = 0
 collision_mask = 3
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Area3D"]
+[node name="MSLCone" type="CollisionShape3D" parent="Area3D"]
 transform = Transform3D(1, 0, 0, 0, -4.37114e-08, -1, 0, 1, -4.37114e-08, 0, 0, 1250)
-shape = SubResource("CapsuleShape3D_cgct3")
+shape = SubResource("CapsuleShape3D_r5ynn")
+
+[node name="4AAMCone" type="CollisionShape3D" parent="Area3D"]
+transform = Transform3D(1, 0, 0, 0, -4.37114e-08, -1, 0, 1, -4.37114e-08, 0, 0, 2000)
+shape = SubResource("CapsuleShape3D_fagqx")
 
 [node name="Hardpoint1" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, -0.25, -2)
 
+[node name="Hardpoint3" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.50678, -0.25, -2)
+
 [node name="Hardpoint2" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, -0.25, -2)
+
+[node name="Hardpoint4" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.75507, -0.25, -2)
 
 [node name="EngineAfterburner" parent="." instance=ExtResource("10_k6jko")]
 transform = Transform3D(-1.31134e-08, 0, 0.3, 0, 0.3, 0, -0.3, 0, -1.31134e-08, 0.455589, -0.065, -3.82055)

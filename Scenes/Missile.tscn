@@ -69,10 +69,10 @@ anim_offset_max = 0.1
 [sub_resource type="QuadMesh" id="QuadMesh_bg26n"]
 size = Vector2(500, 500)
 
-[node name="Missile" type="RigidBody3D" node_paths=PackedStringArray("m_particleHandler", "m_smokeParticle", "m_minimapObject") groups=["ResetNodes", "ShowOnMinimap"]]
+[node name="Missile" type="RigidBody3D" node_paths=PackedStringArray("m_particleHandler", "m_smokeParticle", "m_minimapObject") groups=["ResetNodes", "ShowOnMinimap", "Spectateable"]]
 physics_interpolation_mode = 2
 collision_layer = 0
-collision_mask = 2
+collision_mask = 3
 gravity_scale = 0.5
 can_sleep = false
 continuous_cd = true

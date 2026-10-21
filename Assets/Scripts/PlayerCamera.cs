@@ -53,7 +53,7 @@ namespace SFS
             // see bottom of page for more information:
             // https://docs.godotengine.org/en/4.4/tutorials/math/interpolation.html
             float inputRotationWeight = 1f - Mathf.Exp(-kRotationLerpWeight * (float)delta);
-
+            
             if (m_disableInput)
                 return;
 

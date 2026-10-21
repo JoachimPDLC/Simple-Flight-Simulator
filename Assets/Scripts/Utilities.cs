@@ -1,4 +1,5 @@
 using Godot;
+using System;
 
 namespace SFS
 {
@@ -185,6 +186,49 @@ namespace SFS
             }
             obj = default;
             return false;
+        }
+
+        public static int Levenshtein(string first, string second)
+        {
+            if (first == second)
+                return 0;
+
+            if (first.Length == 0)
+                return second.Length;
+
+            if (second.Length == 0)
+                return first.Length;
+
+            int n = first.Length;
+            int m = second.Length;
+
+            int[,] distance = new int[n + 1, m + 1];
+
+            // Initialize the distance matrix
+            for (int i = 0; i <= n; i++)
+            { 
+                distance[i, 0] = i;
+            }
+            for (int j = 0; j <= m; j++)
+            {
+                distance[0, j] = j;
+            }
+
+            for (int i = 1; i <= n; i++)
+            {
+                for (int j = 1; j <= m; j++)
+                {
+                    // cost is 0 if both characters are equal, 1 if not
+                    int cost = (first[i - 1] == second[j - 1]) ? 0 : 1;
+                    distance[i, j] = Math.Min(
+                        Mathf.Min(
+                            distance[i - 1, j] + 1,
+                            distance[i, j - 1] + 1),
+                        distance[i - 1, j - 1] + cost);
+                }
+            }
+
+            return distance[n, m];
         }
     }
 

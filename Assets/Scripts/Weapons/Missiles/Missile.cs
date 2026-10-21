@@ -23,6 +23,7 @@ namespace SFS
         private bool m_shooterIsPlayer;
 
         private float m_launchTime = 0;
+        [Export] private float kGuidanceProportionalityConstant = 1;
         [Export] private float m_currentLaunchTime;
         [Export] private PackedScene m_explosionScene;
         [Export] private ParticleHandler m_particleHandler;
@@ -62,7 +63,7 @@ namespace SFS
             BodyEntered += OnContact;
         }
 
-        public void Init(MissileInitData data, Node3D target, Plane shooter)
+        public void Init(MissileInitData data, Node3D target, RigidBody3D shooter, Team shooterTeam)
         {
             m_dmg = data.dmg;
             m_target = target;
@@ -73,12 +74,12 @@ namespace SFS
             }
             m_shooter = shooter;
             m_shooterIsPlayer = shooter.IsInGroup("Player");
-            m_team = shooter.m_team;
-            m_minimapObject.SetColor(shooter.m_team);
+            m_team = shooterTeam;
+            m_minimapObject.SetColor(shooterTeam);
             float shooterForwardVelocity = shooter.GlobalTransform.Basis.Z.Dot(shooter.LinearVelocity);
             m_thrust = data.thrust;
             m_adjustedThrust = data.thrust + shooterForwardVelocity;
-            m_turnSpeed = data.turnSpeed;
+            m_turnSpeed = data.turnSpeed * (1.0f / 0.0167f);
             m_triggerRange = data.triggerRange;
             m_flightTime = data.flightTime;
             m_currentFlightTime = m_flightTime;
@@ -102,9 +103,11 @@ namespace SFS
             if (m_target != null && !IsInstanceValid(m_target))
                 m_target = null;
 
-            Debug.Assert(!float.IsNaN(GlobalPosition.X), "GlobalPositionX is NaN!");
-            Debug.Assert(!float.IsNaN(GlobalPosition.Y), "GlobalPositionY is NaN!");
-            Debug.Assert(!float.IsNaN(GlobalPosition.Z), "GlobalPositionZ is NaN!");
+            Vector3 pos = GlobalPosition;
+
+            Debug.Assert(!float.IsNaN(pos.X), "GlobalPositionX is NaN!");
+            Debug.Assert(!float.IsNaN(pos.Y), "GlobalPositionY is NaN!");
+            Debug.Assert(!float.IsNaN(pos.Z), "GlobalPositionZ is NaN!");
 
             if (m_currentFlightTime <= 0)
             {
@@ -120,12 +123,14 @@ namespace SFS
             // If target is null, fly straight
             if (m_target == null)
             {
-                LinearVelocity = -GlobalTransform.Basis.Z * m_adjustedThrust * (float)delta;
+                LinearVelocity = GlobalTransform.Basis.Z * m_adjustedThrust;
                 AngularVelocity = Vector3.Zero;
                 return;
             }
 
-            if (m_target.GlobalPosition.DistanceTo(GlobalPosition) <= m_triggerRange)
+            Vector3 targetGlobalPos = m_target.GlobalPosition;
+
+            if (targetGlobalPos.DistanceTo(pos) <= m_triggerRange)
             {
                 if (m_target != null)
                 {
@@ -148,12 +153,11 @@ namespace SFS
                 }
             }
 
-            Vector3 currentRotation = GlobalRotation;
-            LookAt(m_target.GlobalPosition);
-            Vector3 newRotation = currentRotation.Lerp(GlobalRotation, m_turnSpeed);
-            if (Mathf.RadToDeg(currentRotation.AngleTo(newRotation)) < m_detectionAngle)
-                GlobalRotation = newRotation;
-            else
+            float navTime = (targetGlobalPos - pos).Length() / m_thrust;
+            Vector3 los = (targetGlobalPos + m_targetAsPlane.LinearVelocity * navTime) - pos;
+            float angleTo = LinearVelocity.AngleTo(los);
+
+            if (Mathf.RadToDeg(angleTo) > m_detectionAngle)
             {
                 // The angle is too large,
                 // and the missile loses tracking of the target.
@@ -164,9 +168,16 @@ namespace SFS
                     PlayerUI ui = GetTree().GetFirstNodeInGroup("PlayerUI") as PlayerUI;
                     ui?.OnMissileMiss();
                 }
-
+                return;
+            }            
+            Vector3 adjustment = kGuidanceProportionalityConstant * angleTo * los.Normalized();
+            if (adjustment != Vector3.Zero)
+            {
+                Vector3 targetRot = Transform3D.Identity.LookingAt(adjustment, Vector3.Up, true).Basis.GetEuler();
+                GlobalRotation = GlobalRotation.Slerp(targetRot, m_turnSpeed * (float)delta);
             }
-            LinearVelocity = -GlobalTransform.Basis.Z * m_adjustedThrust * (float)delta;
+
+            LinearVelocity = GlobalTransform.Basis.Z * m_adjustedThrust;
         }
 
         public void OnContact(Node body)

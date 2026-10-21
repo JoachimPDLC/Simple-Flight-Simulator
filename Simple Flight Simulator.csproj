@@ -2,6 +2,6 @@
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <EnableDynamicLoading>true</EnableDynamicLoading>
-    <RootNamespace>NewGameProject</RootNamespace>
+    <RootNamespace>SimpleFlightSimulator</RootNamespace>
   </PropertyGroup>
 </Project>
