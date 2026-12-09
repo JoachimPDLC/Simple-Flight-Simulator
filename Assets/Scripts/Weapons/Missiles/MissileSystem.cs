@@ -72,7 +72,6 @@ namespace SFS
                     m_detectionAngle), target, m_owner, m_owner.GetTeam());            
             newMissile.GlobalPosition = m_hardpoints[m_currentAmmo].GlobalPosition;
             newMissile.GlobalRotation = m_owner.GlobalRotation;
-            GD.Print(newMissile.GlobalRotation);
             newMissile.LinearVelocity = m_owner.LinearVelocity + (newMissile.GlobalTransform.Basis.Z * m_thrust);
             m_currentMissileReloadTime = m_missileReloadTime;
         }

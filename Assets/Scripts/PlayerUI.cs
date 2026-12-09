@@ -426,35 +426,25 @@ namespace SFS
                 m_textureRects.Add(newRect as TextureRect);
             }
 
-            while (m_plane.GetAdditionalTargets().Count > m_additionalTargetRects.Count)
+            while (additionalTargets.Count > m_additionalTargetRects.Count)
             {
                 Node newAdditionalTargetRect = m_additionalTargetRect.Duplicate();
                 AddChild(newAdditionalTargetRect);
                 m_additionalTargetRects.Add(newAdditionalTargetRect as TextureRect);
             }
 
-            if (m_plane.GetTarget() == null)
-            {
-                m_targetRect.Hide();
-            }
+            m_targetRect.Hide();
+            foreach (var rect in m_textureRects)
+                rect.Hide();
+            foreach (var rect in m_additionalTargetRects)
+                rect.Hide();
 
-            if (enemies.Count <= 0)
-            {
-                foreach (var rect in m_textureRects)
-                    rect.Hide();
-                foreach (var rect in m_additionalTargetRects)
-                    rect.Hide();
-                m_targetRect.Hide();
-                return;
-            }
+            if (enemies.Count <= 0)            
+                return;            
 
             int additionalTextureRectIdx = 0;
             for (int i = 0; i < m_textureRects.Count; i++)
             {
-                m_textureRects[i].Hide();
-                if (i < m_additionalTargetRects.Count)
-                    m_additionalTargetRects[i].Hide();
-
                 if (i < enemies.Count)
                 {
                     if (!IsInstanceValid(enemies[i]))
@@ -462,19 +452,17 @@ namespace SFS
 
                     Vector3 enemyPos = enemies[i].GlobalPosition;
 
+                    if (m_camera.IsPositionBehind(enemyPos))
+                        continue;
+
                     // Handle current target
                     if (enemies[i] == m_plane.GetTarget())
                     {
-                        if (m_camera.IsPositionBehind(enemyPos))
-                        {
-                            m_targetRect.Hide();
-                            continue;
-                        }
                         m_targetRect.Show();
                         m_textureRects[i].Show();
                         int distance = (int)m_plane.GlobalPosition.DistanceTo(enemyPos);
                         m_targetDistanceLabel.Text = distance.ToString();
-                        Plane enemyPlane = enemies[i] as Plane; // should change
+                        Plane enemyPlane = enemies[i] as Plane;
                         Debug.Assert(enemyPlane != null, "Enemy as plane was null!");
                         m_targetNameLabel.Text = enemyPlane.kName;
 
@@ -497,17 +485,12 @@ namespace SFS
                         m_textureRects[i].Modulate = color;
                     }
                     else if (additionalTargets.Contains(enemies[i]))
-                    {
-                        Vector3 pos = additionalTargets[additionalTextureRectIdx].GlobalPosition;
-
-                        if (m_camera.IsPositionBehind(pos))                        
-                            continue;                        
-                        
+                    { 
                         Color color = CalculateLockColor();
                         if (!m_plane.IsInTargetingCone(enemies[i]))                        
                             color = m_targetColor;                        
 
-                        Vector2 screenPos = GetScreenPosition(pos);
+                        Vector2 screenPos = GetScreenPosition(enemyPos);
 
                         m_additionalTargetRects[additionalTextureRectIdx].Show();
                         m_textureRects[i].Show();
@@ -515,15 +498,12 @@ namespace SFS
                         m_textureRects[i].Position = screenPos;
                         m_additionalTargetRects[additionalTextureRectIdx].Modulate = color;
                         m_textureRects[i].Modulate = color;
-                        SetScale(m_additionalTargetRects[additionalTextureRectIdx], pos);
-                        SetScale(m_textureRects[i], pos);
-
+                        SetScale(m_additionalTargetRects[additionalTextureRectIdx], enemyPos);
+                        SetScale(m_textureRects[i], enemyPos);
                         ++additionalTextureRectIdx;
                     }
                     else // Handles non-target nor additional target enemies
                     {
-                        if (m_camera.IsPositionBehind(enemyPos))                        
-                            continue;                        
                         m_textureRects[i].Show();
                         m_textureRects[i].Modulate = m_targetColor;
                         m_textureRects[i].Position = GetScreenPosition(enemyPos);

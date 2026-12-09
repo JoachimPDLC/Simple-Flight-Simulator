@@ -14,6 +14,8 @@ namespace SFS
         {
             get { return kId; }
         }
+        
+        // Sets m_plane and m_playerPlane. Call it!
         public override void _Ready()
         {
             m_playerPlane = GetTree().GetFirstNodeInGroup("Player") as Plane;

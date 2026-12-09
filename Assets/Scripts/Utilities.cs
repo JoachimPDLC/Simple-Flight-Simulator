@@ -62,39 +62,8 @@ namespace SFS
         public static void TurnTowards(ref SFS.Plane plane, 
             Vector3 targetRotation, Vector3 targetPosition, float inputVal = 1)
         {
-            //var planePos = plane.GlobalPosition;
-            //var error = targetPosition - planePos;
-            //error = plane.Quaternion.Inverse() * error;
-            //
-            //var errorDir = error.Normalized();
-            //var pitchError = new Vector3(0, error.Y, error.Z).Normalized();
-            //var rollError = new Vector3(error.X, error.Y, 0).Normalized();
-            //var yawError = new Vector3(error.X, 0, error.Z).Normalized();
-            //
-            //Godot.Vector3 input = Vector3.Zero;
-            //
-            //var pitch = plane.Basis.Z.SignedAngleTo(pitchError, plane.Basis.X);
-            //if (-pitch < Mathf.DegToRad(90)) 
-            //    pitch += Mathf.DegToRad(360);
-            //input.X = pitch;
-            //
-            //if (plane.Basis.Z.AngleTo(errorDir) < Mathf.DegToRad(30))
-            //{
-            //    var yaw = plane.Basis.Z.SignedAngleTo(yawError, plane.Basis.Y);
-            //    input.Y = yaw;
-            //}
-            //else
-            //{
-            //    var roll = plane.Basis.Y.SignedAngleTo(rollError, plane.Basis.Z);
-            //    input.Z = roll;
-            //}
-            //
-            //input = input.Clamp(-inputVal, inputVal);
-            //
-            //plane.m_controlInput = input;
-
             Godot.Vector3 error = targetRotation - plane.GlobalRotation;
-            
+
             Godot.Vector3 input = Vector3.Zero;
             
             if (Mathf.IsEqualApprox(error.X, 0))
@@ -103,28 +72,30 @@ namespace SFS
                 error.Y = 0;
             if (Mathf.IsEqualApprox(error.Z, 0))
                 error.Z = 0;
-            
-            if (IsFacing(plane, targetPosition))
+
+            error *= 0.7f;
+
+            // error.x < 0 : needs to pitch up : input.x needs to be < 0
+            // error.x > 0 : needs to pitch down : input.x needs to be > 0
+            // error.y > 0 : needs to yaw left : input.y needs to be > 0
+            // error.y < 0 : needs to yaw right : input.y needs to be < 0
+
+            // Different use case
+            // error.z > 0 : needs to roll right : input.z needs to be > 0
+            // error.z < 0 : needs to roll left : input.z needs to be < 0
+
+            if (IsFacing(plane, targetPosition, 0.2f))
             {
-                if (error.X > 0)
-                    input.X = inputVal;
-                else if (error.X < 0)
-                    input.X = -inputVal;
-                else 
-                    input.X = 0;
-            
-                if (error.Y > 0)
-                    input.Y = inputVal;
-                else if (error.Y < 0)
-                    input.Y = -inputVal;
-                else 
-                    input.Y = 0;
+                //DrawDebug.Singleton.DrawSphere(plane.GlobalPosition + (error * 150), Colors.GreenYellow, 0.05f, 10);
+              
+                input.X = inputVal * error.X;
+                input.Y = inputVal * error.Y;
             }
             else
             {
-                input.X = -inputVal;
+                input.Y = inputVal * error.Y;
             }
-            
+            input = input.Clamp(-1.0f, 1.0f);
             plane.m_controlInput = input;
         }
 
@@ -140,10 +111,10 @@ namespace SFS
             return targetRotation;
         }
 
-        public static bool IsFacing(Node3D source, Vector3 target)
+        public static bool IsFacing(Node3D source, Vector3 target, float thresHold = 0)
         {
             Vector3 diff = source.GlobalPosition.DirectionTo(target);
-            if (source.GlobalBasis.Z.Dot(diff) > 0)
+            if (source.GlobalTransform.Basis.Z.Normalized().Dot(diff) > thresHold)
                 return true;
             return false;
         }

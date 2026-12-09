@@ -129,6 +129,9 @@ public partial class DebugCamera : Node3D
 
     public override void _Process(double delta)
     {
+        if (!m_isEnabled)
+            return;
+        
         m_playerController.m_controlDisabledOverride = true;
 
         float inputRotationWeight = 1f - Mathf.Exp(-kRotationLerpWeight * (float)delta);

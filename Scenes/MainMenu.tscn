@@ -406,7 +406,7 @@ layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_fh7cp")
 
 [node name="RichTextLabel" type="RichTextLabel" parent="HelpMenu/Left Side Controls/Controls"]
-custom_minimum_size = Vector2(500, 480)
+custom_minimum_size = Vector2(500, 510)
 layout_mode = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 8
@@ -421,13 +421,14 @@ text = "[center][b]CONTROLS[/b][/center]
   [b]LMB[/b]                Shoot machine gun
   [b]RMB[/b]                Change target
   [b]Hold RMB[/b]      Focus on target
+  [b]MWheel[/b]         Change Weapon
   [b]X + Mouse[/b]     Move camera
   [b]Left Shift[/b]       Accelerate
   [b]Left Ctrl[/b]         Decelerate"
 
 [node name="RichTextLabel2" type="RichTextLabel" parent="HelpMenu/Left Side Controls/Controls"]
 visible = false
-custom_minimum_size = Vector2(500, 480)
+custom_minimum_size = Vector2(500, 510)
 layout_mode = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 8
@@ -441,6 +442,7 @@ text = "[center][b]CONTROLS[/b][/center]
   [b]LMB[/b]                Shoot machine gun
   [b]RMB[/b]                Change target
   [b]Hold RMB[/b]      Focus on target
+  [b]MWheel[/b]         Change Weapon
   [b]X + Mouse[/b]     Move camera
   [b]Left Shift[/b]       Accelerate
   [b]Left Ctrl[/b]         Decelerate"
@@ -576,6 +578,7 @@ theme_override_styles/normal = ExtResource("8_7467j")
 text = "Start"
 
 [node name="CreditsMenu" type="Control" parent="."]
+visible = false
 z_index = 1
 layout_mode = 3
 anchors_preset = 15

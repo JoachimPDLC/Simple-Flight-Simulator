@@ -9,9 +9,12 @@ using SFS;
 [GlobalClass]
 public partial class DevConsoleCommands : Node
 {
-
     private DebugCamera m_debugCamera;
     private SFS.Plane m_player;
+    private bool m_playerIsFrozen = false;
+    private float m_playerMinSpeed = 0;
+    private float m_playerMaxSpeed = 0;
+    private float m_playerStallSpeed = 0;
 
     public override void _Ready()
     {
@@ -40,6 +43,11 @@ public partial class DevConsoleCommands : Node
         return "Hello!";
     }
 
+    private void Pause()
+    {
+        GetTree().Paused = !GetTree().Paused;
+    }
+
     private void Pause(bool value)
     {
         GetTree().Paused = value;
@@ -50,12 +58,12 @@ public partial class DevConsoleCommands : Node
         m_player.m_controller.m_controlDisabledOverride = enabled;
     }
 
-    private void FreeCam(bool enabled)
-    {        
-        if (enabled)
-            m_debugCamera.EnterDebugCamera();
-        else
+    private void FreeCam()
+    {
+        if (m_debugCamera.m_isEnabled)
             m_debugCamera.ExitDebugCamera();
+        else
+            m_debugCamera.EnterDebugCamera();
     }
 
     private string PrintSpecIDs()
@@ -68,6 +76,17 @@ public partial class DevConsoleCommands : Node
                 node.SceneFilePath + " | " + node.ToString() + '\n';
         }
         return text;
+    }
+
+    private string AttachFreeCamToFirstNode()
+    {
+        Godot.Collections.Array<Node> nodes = GetTree().GetNodesInGroup("Spectateable");
+        foreach (Node node in nodes)
+        {
+            if (node != m_player)
+                return AttachFreeCam(node.GetInstanceId().ToString());
+        }
+        return "";
     }
 
     private string AttachFreeCam(string nodeId)
@@ -103,5 +122,18 @@ public partial class DevConsoleCommands : Node
     private void SetTimeScale(float timescale)
     {
         Engine.TimeScale = timescale;
+    }
+
+    private void FreezePlayer()
+    {
+        m_player.ToggleFreeze();
+    }
+
+    private void T()
+    {
+        FreezePlayer();
+        FreeCam();
+        AttachFreeCamToFirstNode();
+        FreeCamLookAtAttachedNode();
     }
 }

@@ -72,11 +72,12 @@ size = Vector2(500, 500)
 [node name="Missile" type="RigidBody3D" node_paths=PackedStringArray("m_particleHandler", "m_smokeParticle", "m_minimapObject") groups=["ResetNodes", "ShowOnMinimap", "Spectateable"]]
 physics_interpolation_mode = 2
 collision_layer = 0
-collision_mask = 3
+collision_mask = 0
 gravity_scale = 0.5
 can_sleep = false
 continuous_cd = true
 script = ExtResource("1_p2ti6")
+kGuidanceProportionalityConstant = 2.0
 m_explosionScene = ExtResource("2_7ghqc")
 m_particleHandler = NodePath("ParticleHandler")
 m_smokeParticle = NodePath("ParticleHandler/GPUParticles3D")

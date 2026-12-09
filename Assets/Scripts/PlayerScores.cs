@@ -7,7 +7,8 @@ namespace SFS
         static private int[] m_topScores = [0, 0, 0, 0, 0];
         static private TimeSpan[] m_topTimes = [new(0, 0, 0), new(0, 0, 0),
             new(0, 0, 0), new(0, 0 , 0), new(0, 0, 0)];
-        static readonly private string kFileName = "scores";
+        static readonly private string kFilePath = "My Games/SFS/";
+        static readonly private string kFileName = "scores.sav";
         static readonly private char kSeperator = '/';
 
         public static int[] GetScores() { return m_topScores; }
@@ -104,12 +105,12 @@ namespace SFS
                 stringToSave += kSeperator;
             }
 
-            DataSaver.Save(stringToSave, kFileName);
+            DataSaver.Save(stringToSave, kFileName, kFilePath);
         }
 
         public static void Load()
         {
-            Godot.Variant data = DataSaver.Load(kFileName);
+            Godot.Variant data = DataSaver.Load(kFileName, kFilePath);
 
             string dataString;
             if (!Utilities.VariantIsType(data, out dataString))

@@ -25,9 +25,9 @@
 [ext_resource type="Material" uid="uid://ci2wwn4fw1ohc" path="res://Resources/AceBodyMat.tres" id="23_y62hm"]
 [ext_resource type="PackedScene" uid="uid://rka02o5jqlko" path="res://Scenes/EngineAudio.tscn" id="23_yp7hs"]
 
-[sub_resource type="Curve" id="Curve_bedbu"]
-_data = [Vector2(0, 0.502759), 0.0, 4.28894, 0, 0, Vector2(0.114583, 0.830449), 0.144487, 0.144487, 0, 0, Vector2(1, 1), -0.162365, 0.0, 0, 0]
-point_count = 3
+[sub_resource type="Curve" id="Curve_axnvj"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 2
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_kbql0"]
 size = Vector3(4.79833, 6.62445, 2.03402)
@@ -83,6 +83,7 @@ contact_monitor = true
 max_contacts_reported = 5
 linear_velocity = Vector3(0, 0, 325)
 linear_damp = 0.35
+angular_damp = 0.85
 script = ExtResource("1_l1xws")
 m_controller = NodePath("AiController")
 m_explosionScene = ExtResource("2_y62hm")
@@ -105,11 +106,11 @@ m_stallSpeed = 0
 m_stallRotPower = 0.001
 m_stallForce = 200
 m_stalllingInputCut = 0.1
-m_turnSpeed = Vector3(390, 270, 270)
-m_turnAcceleration = Vector3(780, 540, 540)
-m_simpleTurnSpeed = Vector3(390, 270, 270)
-m_simpleTurnAcceleration = Vector3(780, 540, 540)
-m_steeringCurve = SubResource("Curve_bedbu")
+m_turnSpeed = Vector3(1347.84, 2695.68, 1347.84)
+m_turnAcceleration = Vector3(2695.68, 5391.36, 2695.68)
+m_simpleTurnSpeed = Vector3(1347.84, 2695.68, 1347.84)
+m_simpleTurnAcceleration = Vector3(2695.68, 5391.36, 2695.68)
+m_steeringCurve = SubResource("Curve_axnvj")
 m_machineGunAudio = NodePath("MachineGunAudio")
 metadata/_custom_type_script = "uid://bw32kwcou7spo"
 
@@ -122,8 +123,8 @@ debug_color = Color(0.932429, 2.30065e-05, 0.648773, 0.42)
 script = ExtResource("3_q1arc")
 m_score = 1995
 m_missileCareDistance = 2000
-m_minimumDangerHeight = 2500
-m_minimumSafeHeight = 3000
+m_minimumDangerHeight = 3000
+m_minimumSafeHeight = 3500
 m_stallSpeedSafety = 50
 m_maximumInput = 1.0
 m_stateMachine = NodePath("../StateMachine")
@@ -152,10 +153,10 @@ m_missileReloadTime = 4.0
 m_missileScene = ExtResource("7_0cfe3")
 m_damage = 30
 m_thrust = 55000.0
-m_turnSpeed = 0.2
+m_turnSpeed = 0.75
 m_triggerRange = 5.0
 m_flightTime = 45.0
-m_detectionAngle = 25
+m_detectionAngle = 35
 m_launchAudio = NodePath("../MissileLaunchAudio")
 kLockOnTime = 0.5
 m_sensorShape = NodePath("../SensorCone/CollisionShape3D")
@@ -227,14 +228,16 @@ one_shot = true
 [node name="OpportunityCheck" type="Timer" parent="StateMachine/DogFight"]
 one_shot = true
 
-[node name="ApproachPlayer" type="Node" parent="StateMachine" node_paths=PackedStringArray("m_owner")]
+[node name="ApproachPlayer" type="Node" parent="StateMachine" node_paths=PackedStringArray("m_rayCast", "m_owner")]
 script = ExtResource("12_kcdqo")
-m_slowdownDistance = 2000
+m_slowdownDistance = 700
 m_brakeDistance = 1250
-m_transitionRange = 6000
+m_transitionRange = 1000
 m_dogFightState = "DF"
 m_dodgeMissileState = "DM"
 m_PullUpState = "PU"
+m_rayCast = NodePath("../../RayCast3D")
+m_pointArrivalDist = 1000.0
 m_owner = NodePath("..")
 kId = "AP"
 metadata/_custom_type_script = "uid://c7bv7gl8qymoh"
@@ -300,3 +303,9 @@ kLerpWeight = 0.1
 
 [node name="AudioStreamInteractive" parent="." node_paths=PackedStringArray("m_plane") instance=ExtResource("23_yp7hs")]
 m_plane = NodePath("..")
+
+[node name="RayCast3D" type="RayCast3D" parent="."]
+collision_mask = 16
+hit_from_inside = true
+debug_shape_custom_color = Color(1, 0.45957, 0.315021, 1)
+debug_shape_thickness = 5

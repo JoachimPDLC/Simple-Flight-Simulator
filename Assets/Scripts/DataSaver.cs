@@ -7,13 +7,11 @@ namespace SFS
 {
     public class DataSaver
     {
-        static private readonly string kDataPath = "My Games/SFS/";
-
-        public static void Save(Variant data, string fileName)
+        public static void Save(Variant data, string fileName, string filePath)
         {
             string path = System.Environment.GetFolderPath(System.Environment.SpecialFolder.MyDocuments);
-            path = Path.Combine(path, kDataPath);
-            path = Path.Combine(path, fileName + ".sav");
+            path = Path.Combine(path, filePath);
+            path = Path.Combine(path, fileName);
 
             string jsonText = Json.Stringify(data);
             byte[] jsonByte = Encoding.ASCII.GetBytes(jsonText);
@@ -36,10 +34,10 @@ namespace SFS
             }
         }
 
-        public static Variant Load(string fileName)
+        public static Variant Load(string fileName, string filePath)
         {
             string path = System.Environment.GetFolderPath(System.Environment.SpecialFolder.MyDocuments);
-            path = Path.Combine(path, kDataPath);
+            path = Path.Combine(path, filePath);
             path = Path.Combine(path, fileName + ".sav");
 
             //Exit if Directory or File does not exist

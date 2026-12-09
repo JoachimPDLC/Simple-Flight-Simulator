@@ -6,7 +6,7 @@ namespace SFS
     public partial class PullUp : State
     {
         [Export] private string m_approachPlayerState;
-        [Export] private uint m_targetAdditionalHeight = 1000;
+        [Export] private uint m_targetAdditionalHeight = 10000;
 
         public override void _Ready()
         {
@@ -22,18 +22,13 @@ namespace SFS
 
         public override void OnUpdate(double deltaTime)
         {
-            //var roll = m_plane.Basis.GetEuler().Z;
-            //if (roll > Mathf.DegToRad(180))
-            //    roll -= Mathf.DegToRad(360);
-            //m_plane.m_controlInput =  new(-1, 0, Mathf.Clamp(-roll, -1, 1));
-            //m_plane.m_throttleInput = 1;
             Vector3 target = m_plane.GlobalPosition + new Vector3(0, m_targetAdditionalHeight, 0);
-            
-            Vector3 targetRotation = new(Mathf.RadToDeg(-90),
-                m_plane.GlobalRotation.Y, m_plane.GlobalRotation.Z);
+
+            Vector3 targetRotation = Utilities.GetRotationTo(m_plane, target);
             Utilities.TurnTowards(ref m_plane, targetRotation, target);
-            
-            m_plane.m_throttleInput = 1;
+
+            if (Utilities.IsFacing(m_plane, target, 0.85f))
+                m_plane.m_throttleInput = 1.0f;
         }
     }
 }

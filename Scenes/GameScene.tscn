@@ -1,4 +1,4 @@
-[gd_scene load_steps=57 format=3 uid="uid://d385ii5emiyki"]
+[gd_scene load_steps=63 format=3 uid="uid://d385ii5emiyki"]
 
 [ext_resource type="PackedScene" uid="uid://cyrjua1hoc3ks" path="res://Scenes/PlayerPlane.tscn" id="1_eqhe0"]
 [ext_resource type="Script" uid="uid://bvn3swkdc76vg" path="res://Assets/Scripts/PlayerUI.cs" id="2_k77ap"]
@@ -32,6 +32,7 @@
 [ext_resource type="Material" uid="uid://cralegt40sjcr" path="res://Resources/GreyBuilding.tres" id="28_y0yaw"]
 [ext_resource type="PackedScene" uid="uid://26s28cg3a3dx" path="res://Scenes/DevConsole.tscn" id="32_odb6r"]
 [ext_resource type="Script" uid="uid://rth0iwxuyp8t" path="res://Assets/Scripts/DebugCamera.cs" id="33_p4lnl"]
+[ext_resource type="Script" uid="uid://csmg4wb8xwhb1" path="res://Assets/Scripts/PlaneNavigation/NavPointGen.cs" id="34_6gwdq"]
 [ext_resource type="Script" uid="uid://djusduuxf0voj" path="res://addons/SunshineClouds2/SunshineCloudsDriver.gd" id="41_11i6k"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ed8b8"]
@@ -145,6 +146,22 @@ outer_radius = 2020.0
 material = ExtResource("16_leul7")
 inner_radius = 3980.0
 outer_radius = 4020.0
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_rsfko"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_6gwdq"]
+size = Vector3(50000, 15000, 50000)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bl770"]
+albedo_color = Color(0.0284424, 0.73416, 0.580919, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_6gwdq"]
+material = SubResource("StandardMaterial3D_bl770")
+radius = 5000.0
+height = 10000.0
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_6gwdq"]
+radius = 5000.0
 
 [node name="Root" type="Node3D"]
 
@@ -913,6 +930,7 @@ Space: Shoot missile
 Left Click: Shoot machine gun
 Right Click: Change target
 Hold Right Click: Focus on target
+MWheel: Change weapon
 2 / X + Mouse: Move camera
 Left Shift: Accelerate
 Left Control: Decelerate"
@@ -980,13 +998,23 @@ theme_override_constants/outline_size = 10
 theme_override_font_sizes/font_size = 40
 text = "EndTime"
 
+[node name="TestLabel" type="Label" parent="PlayerUI" groups=["TestLabel"]]
+visible = false
+layout_mode = 0
+offset_left = 11.0
+offset_top = 76.0
+offset_right = 123.0
+offset_bottom = 145.0
+theme_override_font_sizes/font_size = 50
+text = "TEST"
+
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = ExtResource("5_1kil2")
 compositor = SubResource("Compositor_ustms")
 
 [node name="GameManager" type="Node" parent="." node_paths=PackedStringArray("m_waves", "m_playerController", "m_playerUI")]
 script = ExtResource("13_4fxa8")
-m_waves = [NodePath("DroneWave"), NodePath("NuggetWave1"), NodePath("NuggetWave2"), NodePath("NuggetWave3"), NodePath("NugIntWave1"), NodePath("NugIntWave2"), NodePath("IntermediateWave"), NodePath("IntermediateWave2"), NodePath("AceWave"), NodePath("InfiniteWave")]
+m_waves = [NodePath("NuggetWave1"), NodePath("NuggetWave2"), NodePath("NuggetWave3"), NodePath("NugIntWave1"), NodePath("NugIntWave2"), NodePath("IntermediateWave"), NodePath("IntermediateWave2"), NodePath("AceWave"), NodePath("InfiniteWave")]
 m_playerController = NodePath("../PlayerController")
 m_minAmmoGain = 6
 m_maxAmmoGain = 10
@@ -995,6 +1023,7 @@ m_notifyDistance = 5000
 m_playerUI = NodePath("../PlayerUI")
 m_horizontalMessage = "TURN BACK"
 m_verticalMessage = "GO DOWN"
+m_enemyKillDistance = 90000
 metadata/_custom_type_script = "uid://b5bg8486m2wig"
 
 [node name="DroneWave" type="Node" parent="GameManager" node_paths=PackedStringArray("m_spawnAreas")]
@@ -1021,7 +1050,7 @@ m_delay = 5.0
 metadata/_custom_type_script = "uid://cvlb13ypvvuh2"
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="GameManager/NuggetWave1"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.152, 4500, -21823.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.152, 4500, -29052.3)
 shape = SubResource("BoxShape3D_yl3ua")
 disabled = true
 debug_color = Color(0.866667, 0, 0.843137, 1)
@@ -1100,17 +1129,17 @@ m_delay = 10.0
 metadata/_custom_type_script = "uid://cvlb13ypvvuh2"
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="GameManager"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16344.4, 5000, -5847.65)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 256.251, 5000, -22444.6)
 shape = SubResource("BoxShape3D_yl3ua")
 debug_color = Color(0.866667, 0, 0.843137, 1)
 
 [node name="CollisionShape3D2" type="CollisionShape3D" parent="GameManager"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13611.2, 5000, -17687.7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12415.6, 7966.21, -5417.26)
 shape = SubResource("BoxShape3D_yl3ua")
 debug_color = Color(0.866667, 0, 0.843137, 1)
 
 [node name="CollisionShape3D3" type="CollisionShape3D" parent="GameManager"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 206.33, 5000, 5978.84)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16025.1, 5000, -11669)
 shape = SubResource("BoxShape3D_yl3ua")
 debug_color = Color(0.866667, 0, 0.843137, 1)
 
@@ -1124,7 +1153,7 @@ m_plane = NodePath("../ScreenViewport/SubViewport/Plane")
 metadata/_custom_type_script = "uid://dxvqqlxgq3i64"
 
 [node name="ScreenViewport" type="SubViewportContainer" parent="."]
-process_mode = 1
+process_mode = 3
 texture_filter = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -1136,7 +1165,7 @@ stretch = true
 stretch_shrink = 3
 
 [node name="SubViewport" type="SubViewport" parent="ScreenViewport"]
-process_mode = 1
+process_mode = 3
 handle_input_locally = false
 use_hdr_2d = true
 audio_listener_enable_2d = true
@@ -1146,7 +1175,7 @@ render_target_update_mode = 4
 
 [node name="Plane" parent="ScreenViewport/SubViewport" node_paths=PackedStringArray("m_controller") instance=ExtResource("1_eqhe0")]
 physics_interpolation_mode = 2
-transform = Transform3D(-1, 0, -1.50996e-07, 0, 1, 0, 1.50996e-07, 0, -1, -20.916, 4000, 13407)
+transform = Transform3D(-1, 0, -1.50996e-07, 0, 1, 0, 1.50996e-07, 0, -1, 1916.04, 4000, 25755.9)
 can_sleep = false
 linear_velocity = Vector3(0, 0, -325)
 m_controller = NodePath("../../../PlayerController")
@@ -1212,7 +1241,7 @@ debug_shape_custom_color = Color(1, 0, 1, 1)
 debug_shape_thickness = 5
 
 [node name="Node3D" type="Node3D" parent="ScreenViewport/SubViewport" node_paths=PackedStringArray("m_camera3D", "m_mouseInputReset") groups=["DebugCamera"]]
-process_mode = 4
+process_mode = 3
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 492.968, 0)
 visible = false
 script = ExtResource("33_p4lnl")
@@ -1290,7 +1319,7 @@ theme_override_font_sizes/font_size = 30
 text = "Quit"
 
 [node name="Water" type="MeshInstance3D" parent="."]
-layers = 3
+layers = 31
 mesh = SubResource("BoxMesh_gipt1")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="Water"]
@@ -1303,8 +1332,8 @@ transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, 0, 0, 
 
 [node name="IslandBody" type="CSGCombiner3D" parent="MainIsland"]
 use_collision = true
-collision_layer = 7
-collision_mask = 7
+collision_layer = 16
+collision_mask = 31
 
 [node name="CSGSphere3D5" type="CSGSphere3D" parent="MainIsland/IslandBody"]
 transform = Transform3D(50, 0, 0, 0, 27.8626, 41.5172, 0, -41.5172, 27.8626, -2191.7, -3306.46, 2407.83)
@@ -1617,8 +1646,8 @@ sides = 11
 
 [node name="Base" type="CSGCombiner3D" parent="MainIsland"]
 use_collision = true
-collision_layer = 7
-collision_mask = 7
+collision_layer = 16
+collision_mask = 31
 
 [node name="CSGTorus3D2" type="CSGTorus3D" parent="MainIsland/Base"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3426, -3.84619, -3650.16)
@@ -1659,16 +1688,19 @@ spin_sides = 8
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="MainIsland/Buildings"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5015.17, 1249.27, -11000.5)
+layers = 31
 material_override = ExtResource("23_4v654")
 mesh = SubResource("CylinderMesh_vgicg")
 
 [node name="MeshInstance3D2" type="MeshInstance3D" parent="MainIsland/Buildings"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5015.17, 1795.66, -11000.5)
+layers = 31
 mesh = SubResource("CylinderMesh_ebcm8")
 surface_material_override/0 = SubResource("StandardMaterial3D_4v654")
 
 [node name="MeshInstance3D3" type="MeshInstance3D" parent="MainIsland/Buildings"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5015.17, 1925.78, -11000.5)
+layers = 31
 mesh = SubResource("CylinderMesh_4v654")
 surface_material_override/0 = ExtResource("23_4v654")
 
@@ -4512,7 +4544,7 @@ m_player = NodePath("../../../../../ScreenViewport/SubViewport/Plane/MininmapCam
 m_offset = Vector3(0, 6000, 0)
 
 [node name="MinimapDetails" type="Node3D" parent="." node_paths=PackedStringArray("m_minimapCamera", "m_labels")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.916, 4000, 13407)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1916.04, 4000, 25755.9)
 script = ExtResource("27_y0yaw")
 m_minimapCamera = NodePath("../MarginContainer/PanelContainer/MinimapViewport/SubViewport/MinimapCamera")
 m_labels = [NodePath("North"), NodePath("South"), NodePath("East"), NodePath("West")]
@@ -4568,3 +4600,96 @@ modulate = Color(0, 0.576471, 0, 0.733333)
 text = "W"
 font_size = 80
 outline_size = 0
+
+[node name="NavPointGen" type="Node3D" parent="." node_paths=PackedStringArray("m_collisionInfoHolder") groups=["NavPointGen"]]
+script = ExtResource("34_6gwdq")
+m_collisionInfoHolder = NodePath("Area3D")
+m_boxShape = SubResource("BoxShape3D_rsfko")
+m_minHeight = 1500.0
+m_maxHeight = 20000.0
+m_width = 50000.0
+m_numDivH = 30
+m_numDivV = 12
+metadata/_custom_type_script = "uid://csmg4wb8xwhb1"
+
+[node name="Area3D" type="Area3D" parent="NavPointGen"]
+process_mode = 4
+collision_layer = 0
+collision_mask = 16
+input_ray_pickable = false
+monitoring = false
+monitorable = false
+
+[node name="GridArea" type="CollisionShape3D" parent="NavPointGen"]
+process_mode = 4
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10500, 0)
+visible = false
+shape = SubResource("BoxShape3D_6gwdq")
+debug_color = Color(0.866667, 0, 0.843137, 1)
+
+[node name="Floating Islands" type="Node3D" parent="."]
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Floating Islands"]
+transform = Transform3D(0.2, 0, 0, 0, 0.2, 0, 0, 0, 0.2, -9513.24, 2234.05, -5125.42)
+collision_layer = 16
+collision_mask = 31
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Floating Islands/StaticBody3D"]
+cast_shadow = 0
+gi_mode = 0
+mesh = SubResource("SphereMesh_6gwdq")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Floating Islands/StaticBody3D"]
+shape = SubResource("SphereShape3D_6gwdq")
+
+[node name="StaticBody3D5" type="StaticBody3D" parent="Floating Islands"]
+transform = Transform3D(0.2, 0, 0, 0, 0.2, 0, 0, 0, 0.2, 2400.4, 4357.77, -18141.2)
+collision_layer = 16
+collision_mask = 31
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Floating Islands/StaticBody3D5"]
+cast_shadow = 0
+gi_mode = 0
+mesh = SubResource("SphereMesh_6gwdq")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Floating Islands/StaticBody3D5"]
+shape = SubResource("SphereShape3D_6gwdq")
+
+[node name="StaticBody3D2" type="StaticBody3D" parent="Floating Islands"]
+transform = Transform3D(0.4, 0, 0, 0, 0.4, 0, 0, 0, 0.4, 13081.2, 11124.7, -15246.3)
+collision_layer = 16
+collision_mask = 31
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Floating Islands/StaticBody3D2"]
+cast_shadow = 0
+gi_mode = 0
+mesh = SubResource("SphereMesh_6gwdq")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Floating Islands/StaticBody3D2"]
+shape = SubResource("SphereShape3D_6gwdq")
+
+[node name="StaticBody3D3" type="StaticBody3D" parent="Floating Islands"]
+transform = Transform3D(0.6, 0, 0, 0, 0.6, 0, 0, 0, 0.6, -7589.96, 6550.72, -15246.3)
+collision_layer = 16
+collision_mask = 31
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Floating Islands/StaticBody3D3"]
+cast_shadow = 0
+gi_mode = 0
+mesh = SubResource("SphereMesh_6gwdq")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Floating Islands/StaticBody3D3"]
+shape = SubResource("SphereShape3D_6gwdq")
+
+[node name="StaticBody3D4" type="StaticBody3D" parent="Floating Islands"]
+transform = Transform3D(0.6, 0, 0, 0, 0.6, 0, 0, 0, 0.6, 12169.5, 3199.5, -5084.71)
+collision_layer = 16
+collision_mask = 31
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Floating Islands/StaticBody3D4"]
+cast_shadow = 0
+gi_mode = 0
+mesh = SubResource("SphereMesh_6gwdq")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Floating Islands/StaticBody3D4"]
+shape = SubResource("SphereShape3D_6gwdq")

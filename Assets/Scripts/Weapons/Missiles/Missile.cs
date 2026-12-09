@@ -7,7 +7,6 @@ namespace SFS
     public partial class Missile : RigidBody3D, ITeam
     {
         private float m_thrust;
-        private float m_adjustedThrust;
         private float m_turnSpeed;
         private uint m_dmg;
         private float m_triggerRange;
@@ -22,7 +21,6 @@ namespace SFS
         private Team m_team;
         private bool m_shooterIsPlayer;
 
-        private float m_launchTime = 0;
         [Export] private float kGuidanceProportionalityConstant = 1;
         [Export] private float m_currentLaunchTime;
         [Export] private PackedScene m_explosionScene;
@@ -78,12 +76,10 @@ namespace SFS
             m_minimapObject.SetColor(shooterTeam);
             float shooterForwardVelocity = shooter.GlobalTransform.Basis.Z.Dot(shooter.LinearVelocity);
             m_thrust = data.thrust;
-            m_adjustedThrust = data.thrust + shooterForwardVelocity;
             m_turnSpeed = data.turnSpeed * (1.0f / 0.0167f);
             m_triggerRange = data.triggerRange;
             m_flightTime = data.flightTime;
             m_currentFlightTime = m_flightTime;
-            m_currentLaunchTime = m_launchTime;
             m_detectionAngle = data.detectionAngle;
         }
 
@@ -116,14 +112,10 @@ namespace SFS
             }
             m_currentFlightTime -= (float)delta;
 
-            if (m_currentLaunchTime <= 0) 
-                m_adjustedThrust = m_thrust;
-            m_currentLaunchTime -= (float)delta;
-
             // If target is null, fly straight
             if (m_target == null)
             {
-                LinearVelocity = GlobalTransform.Basis.Z * m_adjustedThrust;
+                LinearVelocity = GlobalTransform.Basis.Z * m_thrust;
                 AngularVelocity = Vector3.Zero;
                 return;
             }
@@ -172,12 +164,12 @@ namespace SFS
             }            
             Vector3 adjustment = kGuidanceProportionalityConstant * angleTo * los.Normalized();
             if (adjustment != Vector3.Zero)
-            {
-                Vector3 targetRot = Transform3D.Identity.LookingAt(adjustment, Vector3.Up, true).Basis.GetEuler();
-                GlobalRotation = GlobalRotation.Slerp(targetRot, m_turnSpeed * (float)delta);
+            {                
+                Quaternion targetRot = Transform3D.Identity.LookingAt(adjustment, Vector3.Up, true).Basis.GetRotationQuaternion();
+                Quaternion = Quaternion.Slerpni(targetRot.Normalized(), m_turnSpeed * (float)delta);                
             }
 
-            LinearVelocity = GlobalTransform.Basis.Z * m_adjustedThrust;
+            LinearVelocity = GlobalTransform.Basis.Z * m_thrust;
         }
 
         public void OnContact(Node body)

@@ -79,7 +79,6 @@ namespace SFS
         {
             if (m_oppTimer.TimeLeft > 0 && !m_oppTimer.Paused)
             {
-                GD.Print(m_oppTimer.TimeLeft);
                 if (m_plane.GetSpeed() <= m_stallSpeedCheck)
                     m_plane.m_throttleInput = 1.0f;
                 m_plane.m_controlInput = Vector3.Zero;
@@ -140,7 +139,6 @@ namespace SFS
         private void OpportunityFinished()
         {
             // Start opportunity check grace period
-            GD.Print("Opportunity Finished!");
             m_oppCheckGraceTimer.Start(kOppCheckGrace.Rand());
             m_oppCheckGraceTimer.Paused = false;
         }
@@ -153,7 +151,6 @@ namespace SFS
                 m_oppCheckTimer.Paused = true;
                 m_oppTimer.Start(kOppLength.Rand());
                 m_oppTimer.Paused = false;
-                GD.Print("Opportunity Started!");
             }
             m_oppCheckTimer.Start(kOppCheckInterval.Rand());
         }

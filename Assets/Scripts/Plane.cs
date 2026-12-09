@@ -30,7 +30,7 @@ namespace SFS
         [Export] public Area3D m_sensorCone;
         private Node3D m_target = null;
         private List<Node3D> m_additionalTargets = new();
-        private List<Node3D> m_sortedEnemies;
+        private List<Node3D> m_sortedEnemies = new();
         [Export] private uint m_targetDistanceCull = 15000;
         private List<Node3D> m_bodiesInCone = new();
         private List<Node3D> m_skippedTargets = new();
@@ -92,6 +92,8 @@ namespace SFS
         public bool m_stalling = false;
         public float m_ABValue { get; private set; }
 
+        private bool m_frozen = false;
+
         public class TargetingComparer : IComparer<float>
         {
             public int Compare(float x, float y)
@@ -139,6 +141,12 @@ namespace SFS
 
         public float GetLockOnPercentage()
         {
+            if (m_target == null)
+                return 0;
+
+            if (!IsInTargetingCone(m_target))
+                return 0;
+
             if (m_weapons[m_weaponIdx].IsLockedOn())
                 return 100;
             if (!m_weapons[m_weaponIdx].IsLockedOn() && !
@@ -199,6 +207,7 @@ namespace SFS
 
         private void OnBodyEntered(Node body)
         {
+            // Crash!
             if (body is StaticBody3D ||
                 body is CsgCombiner3D)
             {
@@ -231,6 +240,12 @@ namespace SFS
 
         private void UpdateThrust(float delta)
         {
+            if (m_frozen)
+            {
+                LinearVelocity = Vector3.Zero;
+                return;
+            }
+
             float target = m_throttleInput;                
 
             if (Mathf.IsEqualApprox(m_throttleInput, 0))
@@ -275,6 +290,9 @@ namespace SFS
 
         void UpdateStalling(float delta)
         {
+            if (m_frozen)
+                return;
+
             m_stalling = false;
             if (Mathf.Abs(m_speed) <= m_stallSpeed + 2)
             {
@@ -352,7 +370,7 @@ namespace SFS
 
             if (!IsInstanceValid(m_target) ||
                 m_target.GlobalPosition.DistanceTo(GlobalPosition) > 
-                m_targetDistanceCull)
+                m_targetDistanceCull || !IsInTargetingCone(m_target))
             {
                 m_target = null;
             }
@@ -472,7 +490,7 @@ namespace SFS
             }
                         
             // bubble sort
-            // very slow, but the number of enemies on screen always 
+            // very slow, but the number of enemies on screen is always 
             // smaller than 10
             bool swapped = false;
             for (int i = 0; i < enemiesOnScreen.Count; i++)
@@ -499,10 +517,9 @@ namespace SFS
         private void FindNewTarget()
         {
             // Only the player calls this function so this is not as bad.
-            if (GetTree().GetNodeCountInGroup("Enemies") <= 0)
-                return;
-
-            if (m_sortedEnemies == null)
+            if (GetTree().GetNodeCountInGroup("Enemies") <= 0 ||
+                m_sortedEnemies == null ||
+                m_sortedEnemies.Count <= 0)
             {
                 m_target = null;
                 return;
@@ -537,15 +554,11 @@ namespace SFS
         {
             uint numAdditionalLocks = m_weapons[m_weaponIdx].m_numAdditionalLocks;
 
-            if (numAdditionalLocks <= 0)
+            if (numAdditionalLocks <= 0 ||
+                m_sortedEnemies.Count <= 0 ||
+                m_additionalTargets == null)
             {
-                m_additionalTargets.Clear();
-                return;
-            }
-
-            if (m_sortedEnemies == null)
-            {
-                m_additionalTargets.Clear();
+                m_additionalTargets?.Clear();
                 return;
             }
 
@@ -569,6 +582,9 @@ namespace SFS
                     continue;
 
                 if (!IsInstanceValid(enemy))
+                    continue;
+
+                if (!IsInTargetingCone(enemy))
                     continue;
 
                 if (m_additionalTargets.Contains(enemy))
@@ -742,6 +758,11 @@ namespace SFS
         {
             foreach (EngineAfterburner afterBurner in m_afterBurners)
                 afterBurner.SetPower(m_ABValue);
+        }
+
+        public void ToggleFreeze()
+        {
+            m_frozen = !m_frozen;
         }
     }
 }
